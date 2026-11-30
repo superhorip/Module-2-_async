@@ -14,7 +14,7 @@ class CrawlerQueue():
         self._queue = asyncio.PriorityQueue()
         
 
-    def add_url(self, url: str, priority: int = 1):
+    def add_url(self, url: str, priority: int = 0):
          '''" — добавление URL с приоритетом"'''
          if not isinstance(url, str):
              raise TypeError('Invalid url type')
@@ -32,18 +32,29 @@ class CrawlerQueue():
 
     async def get_next(self) -> str | None:
         ''' — получение следующего URL'''
-        
-        return await self._queue.get_nowait()
+
+        a = (await self._queue.get())[1]
+        print (a)
+        return a
         
 
-    def mark_processed(self, url: str) -> str | None: 
+    def mark_processed(self, url: str, result: dict): 
         ''' пометка URL как обработанного'''
-        pass
+        if not isinstance(url, str):
+            raise TypeError('Invalid url type')
+        if not isinstance(result, dict):
+            raise TypeError('Invalid resutl type')
+        self._processed_urls[url] = result
+        
 
 
     def mark_failed(self, url: str,  error: str):
         ''' — пометка URL как неудачного'''
-        pass
+        if not isinstance(url, str):
+            raise TypeError('Invalid url type')
+        if not isinstance(error, str):
+            raise TypeError('Invalid resutl type')
+        self._failed_urls[url] = error
 
     def get_stats(self) -> dict:
         ''' — статистика очереди'''

@@ -16,16 +16,18 @@ class AsyncCrawler():
         self._session = aiohttp.ClientSession(timeout = aiohttp.ClientTimeout(total=5, connect=5, sock_read=2))
         self._logger = logging.getLogger(f'{__name__}.{self.__class__.__name__} ')
         self._n_workers = 10
-        self._parser = parser.HTMLParser()
+        self._parser = parser.HTMLParser(logger=self._logger)
         self._queue = Day_3_queue.CrawlerQueue()
-        self._max_depth = 4
+        self._max_depth = 10
         self._url_depths: dict[str, int] = dict()
-        self._pages_conuter = 0
-        
+        self._pages_conuter = 0 # Finished pages counter
+        self._begin_pages_counter = 0 # Counter for starting a page
+        self._lock = asyncio.Lock()
+        self._max_pages = 0
 
         
 
-    async def crawl(self, start_urls: list[str], max_pages: int = 100):
+    async def crawl(self, start_urls: list[str], max_pages: int = 100) -> dict:
         '''— основной метод краулинга
         - 📋 Использование очереди для управления URL
         - ➕ Автоматическое добавление найденных ссылок в очередь
@@ -35,41 +37,70 @@ class AsyncCrawler():
             raise TypeError('Wrong type')
         if not isinstance(max_pages, int):
             raise TypeError('Wrong type')
+        self._max_pages = max_pages
         self._url_depths = {url : 0  for url in start_urls}
-        self._pages_conuter += len(start_urls)
-        # self._pages_conuter  check < limit
-        #tasks = [asyncio.create_task(self._)]
-        pass
+        for start_url in start_urls:
+            self._queue.add_url(url=start_url, priority=0)
+        tasks = [
+            asyncio.create_task(self._worker(self._queue, max_pages=max_pages))
+            for _ in range(self._n_workers)
+        ]
+        await self._queue._queue.join() #Waiting fo queue finish it happens when task done is set for each task (worker)
+        for task in tasks:
+            task.cancel()    #Request for workers to finish (not immidiate)
+        await asyncio.gather(*tasks, return_exceptions=True)
+        #self._logger.info("I'm done with this shit boss")
+        return self._queue._processed_urls
+        
 
-    async def _worker(self, queue: Day_3_queue.CrawlerQueue):
+    async def _worker(self, queue: Day_3_queue.CrawlerQueue, max_pages: int):
         ''' Start fetching and parsing
         Adds new urls to queue
         makes task done 
         '''
+        if not isinstance(queue, Day_3_queue.CrawlerQueue):
+            raise TypeError('Wrong type')
+
         while True:
-            if not isinstance(queue, Day_3_queue.CrawlerQueue):
-                raise TypeError('Wrong type')
+
             url = await self._queue.get_next()
             self._logger.info('Trying to fetch %s', url )        
             try:
 
-                url_depth = self._url_depths[url]
-                if url_depth <= self._max_depth:
-                    result = await self.fetch_and_parse(url=url)
-                    self._queue._processed_urls[url] = result
+                url_depth = self._url_depths[url]                
+                if url_depth > self._max_depth:
+                    continue
+                async with self._lock:
+                    if self._begin_pages_counter >= max_pages:
+                        self._logger.info('Max pages reached')
+                        continue
+                    self._begin_pages_counter += 1
+
+
+                result = await self.fetch_and_parse(url=url)
+                
                 if result is None:
                     self._queue.mark_failed(url=url, error='Fetch failed')
                     continue
-                
+                self._logger.info('Got html from  %s', url )                
+                #self._queue._processed_urls[url] = result return here if mark_processed_url() signature will be banned
                 fetched_urls = result['links']
-                self._queue.mark_processed(url=url)
+                self._queue.mark_processed(url=url, result=result)
 
-                for url in fetched_urls:
-                    self._url_depths[url] = url_depth + 1
-                    self._queue.add_url(url=url, priority=2)
+                for found_url in fetched_urls:
+                    async with self._lock:
+                        if len(self._url_depths) >= self._max_pages:
+                            break
+
+                    if found_url not in self._url_depths:
+                        self._url_depths[found_url] = url_depth + 1
+                        self._queue.add_url(url=found_url, priority=1)
                 self._pages_conuter += 1
             except ValueError as e:
-                self._logger.error("Wrong link type")
+                self._logger.error("Exeption %s", e)
+                error_text= 'Fetch failed' + str(e)
+                self._queue.mark_failed(url=url, error=error_text)
+                # пометить как неудачный
             finally:
                 self._queue._queue.task_done()
 

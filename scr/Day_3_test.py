@@ -11,10 +11,18 @@ import Day_2_html_parser
 import Day_3_queue
 import time
 
+#logging.basicConfig(
+#    level=logging.INFO,
+#    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+#)
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+    filename="crawler.log",
+    filemode="w",
+    encoding="utf-8"
 )
+
 
 urls_list = [
     "https://www.google.com",
@@ -35,11 +43,18 @@ urls_list = [
     "https://httpbin.org/delay/9"
 ]
 
-crawler_queue = Day_3_queue.CrawlerQueue()
 
-for url in urls_list:
-    crawler_queue.add_url(url=url, priority=1)
 
-for i in range(len(urls_list)):
-    print (crawler_queue.get_next())
-    
+
+async def main():
+    my_crawler = Day_1.AsyncCrawler(max_concurrent=20)
+    result = await my_crawler.crawl(start_urls=urls_list, max_pages=1000)
+    print (f'Parsed urls number: {len(result)}')
+    await my_crawler.close()
+
+start = time.perf_counter()
+asyncio.run(main())
+end = time.perf_counter()
+
+duration = end - start
+print (f'Длительность {duration:.3f} сек') 
