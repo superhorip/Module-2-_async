@@ -11,17 +11,17 @@ import Day_2_html_parser
 import Day_3_queue
 import time
 
-#logging.basicConfig(
-#    level=logging.INFO,
-#    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s"
-#)
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
-    filename="crawler.log",
-    filemode="w",
-    encoding="utf-8"
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s"
 )
+#logging.basicConfig(
+#    level=logging.INFO,
+#    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+#    filename="crawler.log",
+#    filemode="w",
+#    encoding="utf-8"
+#)
 
 
 urls_list = [
@@ -48,7 +48,7 @@ urls_list = [
 
 async def main():
     my_crawler = Day_1.AsyncCrawler(max_concurrent=20)
-    result = await my_crawler.crawl(start_urls=urls_list, max_pages=1000)
+    result = await my_crawler.crawl(start_urls=urls_list, max_pages=100)
     print (f'Parsed urls number: {len(result)}')
     await my_crawler.close()
 

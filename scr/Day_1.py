@@ -3,6 +3,8 @@ import aiohttp
 import logging
 import Day_2_html_parser as parser
 import Day_3_queue
+from urllib.parse import urlparse
+import Day_3_Semaphore
 
 
 
@@ -10,15 +12,27 @@ import Day_3_queue
 
 
 class AsyncCrawler():
-    def __init__(self, max_concurrent: int = 20):
+    def __init__(self, max_concurrent: int = 20, max_depth: int =3,  exclude_patterns: list = ["/login", "/register", ".pdf"], include_patterns: list =["/blog/", "/articles/"]):
+        if not isinstance(max_concurrent, int):
+            raise TypeError('Wrong type')
+        if not isinstance(max_depth, int):
+            raise TypeError('Wrong type')                  
+        if not isinstance(exclude_patterns, list):
+            raise TypeError('Wrong type')         
+        if not isinstance(include_patterns, list):
+            raise TypeError('Wrong type')                 
         self._max_concurrent = max_concurrent
-        self._semaphore = asyncio.Semaphore(max_concurrent)
+        self._same_domain_only = False
+        self._exclude_patterns = exclude_patterns
+        self._include_patterns = include_patterns
+        self._semaphore = Day_3_Semaphore.SemaphoreManager(max_concurrent=max_concurrent)
+        self._global_semaphore = self._semaphore.get_global_semaphore()
         self._session = aiohttp.ClientSession(timeout = aiohttp.ClientTimeout(total=5, connect=5, sock_read=2))
         self._logger = logging.getLogger(f'{__name__}.{self.__class__.__name__} ')
         self._n_workers = 10
         self._parser = parser.HTMLParser(logger=self._logger)
         self._queue = Day_3_queue.CrawlerQueue()
-        self._max_depth = 10
+        self._max_depth = max_depth
         self._url_depths: dict[str, int] = dict()
         self._pages_conuter = 0 # Finished pages counter
         self._begin_pages_counter = 0 # Counter for starting a page
@@ -27,7 +41,7 @@ class AsyncCrawler():
 
         
 
-    async def crawl(self, start_urls: list[str], max_pages: int = 100) -> dict:
+    async def crawl(self, start_urls: list[str], max_pages: int = 100, same_domain_only: bool = False,) -> dict:
         '''— основной метод краулинга
         - 📋 Использование очереди для управления URL
         - ➕ Автоматическое добавление найденных ссылок в очередь
@@ -37,6 +51,9 @@ class AsyncCrawler():
             raise TypeError('Wrong type')
         if not isinstance(max_pages, int):
             raise TypeError('Wrong type')
+        if not isinstance(same_domain_only, bool):
+            raise TypeError('Wrong type')    
+        self._same_domain_only = same_domain_only        
         self._max_pages = max_pages
         self._url_depths = {url : 0  for url in start_urls}
         for start_url in start_urls:
@@ -86,8 +103,13 @@ class AsyncCrawler():
                 #self._queue._processed_urls[url] = result return here if mark_processed_url() signature will be banned
                 fetched_urls = result['links']
                 self._queue.mark_processed(url=url, result=result)
+                filtered_urls = []
+                for fetched_url in fetched_urls:
+                    if self.filter_url(parent_url=url, child_url=fetched_url):
+                        filtered_urls.append(fetched_url)
+                
 
-                for found_url in fetched_urls:
+                for found_url in filtered_urls:
                     async with self._lock:
                         if len(self._url_depths) >= self._max_pages:
                             break
@@ -115,14 +137,16 @@ class AsyncCrawler():
         if not isinstance(url, str):
             raise TypeError('Wrong type')
         try:
-            async with self._semaphore:
-                self._logger.info('Starting response to %s', url)
-                async with self._session.get(url=url) as response:
-                    self._logger.info('Making response to %s', url)
-                    response.raise_for_status()
-                    html = await response.text()
-                    self._logger.info('Response recieved from %s', url)
-                    return html
+            local_semaphore = self._semaphore.get_semaphore(url=url)
+            async with local_semaphore:
+                async with self._global_semaphore:
+                    self._logger.info('Starting response to %s', url)
+                    async with self._session.get(url=url) as response:
+                        self._logger.info('Making response to %s', url)
+                        response.raise_for_status()
+                        html = await response.text()
+                        self._logger.info('Response recieved from %s', url)
+                        return html
         except aiohttp.ClientResponseError as e:
             self._logger.error("HTTP ошибка %s: %s", e.status, url)
             return None
@@ -162,12 +186,40 @@ class AsyncCrawler():
         return parsed_results
 
 
+    def get_domain(self, url: str) -> str:
+        if not isinstance(url, str):
+            raise TypeError('Wrong type')
+        return urlparse(url=url).hostname
 
 
-            
+    def check_same_domain(self, url_1: str, url_2: str) -> bool:
+        if not isinstance(url_1, str):
+            raise TypeError('Wrong type')
+        if not isinstance(url_2, str):
+            raise TypeError('Wrong type')                
+        if self.get_domain(url=url_1) == self.get_domain(url=url_2):
+            return True
+        else:
+            return False
 
-
-
+    def check_include_pattern_in_url(self, url: str) ->bool:
+        if not isinstance(url, str):
+            raise TypeError('Wrong type')
+        if len(self._include_patterns) == 0:
+            return True
+        for pattern in self._include_patterns:
+            if pattern in url:
+                return True
+        return False   
+    
+    def check_exclude_pattern_in_url(self, url: str) ->bool:
+        if not isinstance(url, str):
+            raise TypeError('Wrong type')    
+        if len(self._exclude_patterns) != 0:
+            for pattern in self._exclude_patterns:
+                if pattern in url:
+                    return True
+        return False      
 
 
 
@@ -176,7 +228,21 @@ class AsyncCrawler():
         await self._session.close()
 
 
-
+    def filter_url(self, parent_url: str, child_url: str) ->bool:
+        if not isinstance(parent_url, str):
+            raise TypeError('Wrong type')
+        if not isinstance(child_url, str):
+            raise TypeError('Wrong type')
+        if self._same_domain_only:
+            if not self.check_same_domain(url_1=parent_url, url_2=child_url):
+                return False
+        if self.check_exclude_pattern_in_url(url=child_url):
+            return False
+        if self.check_include_pattern_in_url(url=child_url):
+            return True
+        return False
+            
+   
 
 
 
