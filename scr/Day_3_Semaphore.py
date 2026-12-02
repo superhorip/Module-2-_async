@@ -13,6 +13,7 @@ class SemaphoreManager():
         self._global_semaphore = asyncio.Semaphore(value=max_concurrent)
         self._domain_semaphore_limit = 3
         self._domain_semaphores: dict[str, asyncio.Semaphore] = dict()
+        self._logger = logging.getLogger(f'{__name__}.{self.__class__.__name__} ')
 
     def get_global_semaphore(self) -> asyncio.Semaphore:
         return self._global_semaphore
@@ -28,6 +29,7 @@ class SemaphoreManager():
              return self._domain_semaphores[domain]
          else:
              self._domain_semaphores[domain] = asyncio.Semaphore(self._domain_semaphore_limit)
+             self._logger.info('Request for semaphore for %s', domain)
              return self._domain_semaphores[domain]
              
              

@@ -4,6 +4,7 @@ import logging
 from bs4 import BeautifulSoup
 from urllib.parse import urlparse
 from urllib.parse import urljoin
+from urllib.parse import urldefrag
 
 
 class HTMLParser():
@@ -64,6 +65,7 @@ class HTMLParser():
                 continue
             try:
                 joined_url = urljoin(base_url, prob_link)
+                joined_url, _ = urldefrag(joined_url)
                 parsed_url = urlparse(url=joined_url)                
                 if parsed_url.scheme not in ('http', 'https') or not parsed_url.hostname:
                     continue

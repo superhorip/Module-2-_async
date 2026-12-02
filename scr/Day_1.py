@@ -5,6 +5,8 @@ import Day_2_html_parser as parser
 import Day_3_queue
 from urllib.parse import urlparse
 import Day_3_Semaphore
+import json
+import time
 
 
 
@@ -38,10 +40,12 @@ class AsyncCrawler():
         self._begin_pages_counter = 0 # Counter for starting a page
         self._lock = asyncio.Lock()
         self._max_pages = 0
+        self._number_of_https_requests = 0
+        self._timer_start = 0
 
         
 
-    async def crawl(self, start_urls: list[str], max_pages: int = 100, same_domain_only: bool = False,) -> dict:
+    async def crawl(self, start_urls: list[str], max_pages: int = 100, same_domain_only: bool = False) -> dict:
         '''— основной метод краулинга
         - 📋 Использование очереди для управления URL
         - ➕ Автоматическое добавление найденных ссылок в очередь
@@ -55,6 +59,7 @@ class AsyncCrawler():
             raise TypeError('Wrong type')    
         self._same_domain_only = same_domain_only        
         self._max_pages = max_pages
+        self._timer_start = time.perf_counter()
         self._url_depths = {url : 0  for url in start_urls}
         for start_url in start_urls:
             self._queue.add_url(url=start_url, priority=0)
@@ -66,7 +71,9 @@ class AsyncCrawler():
         for task in tasks:
             task.cancel()    #Request for workers to finish (not immidiate)
         await asyncio.gather(*tasks, return_exceptions=True)
-        #self._logger.info("I'm done with this shit boss")
+        self._logger.info("I'm done with this shit boss")
+        with open('parsing_result.json', 'w', encoding='utf-8') as file:
+            json.dump(self._queue._processed_urls, file, indent=4, default=str)
         return self._queue._processed_urls
         
 
@@ -110,21 +117,20 @@ class AsyncCrawler():
                 
 
                 for found_url in filtered_urls:
-                    async with self._lock:
-                        if len(self._url_depths) >= self._max_pages:
-                            break
-
                     if found_url not in self._url_depths:
                         self._url_depths[found_url] = url_depth + 1
                         self._queue.add_url(url=found_url, priority=1)
                 self._pages_conuter += 1
-            except ValueError as e:
+            except Exception as e:
                 self._logger.error("Exeption %s", e)
                 error_text= 'Fetch failed' + str(e)
                 self._queue.mark_failed(url=url, error=error_text)
                 # пометить как неудачный
             finally:
                 self._queue._queue.task_done()
+
+
+                
 
         
         
@@ -140,13 +146,28 @@ class AsyncCrawler():
             local_semaphore = self._semaphore.get_semaphore(url=url)
             async with local_semaphore:
                 async with self._global_semaphore:
-                    self._logger.info('Starting response to %s', url)
-                    async with self._session.get(url=url) as response:
-                        self._logger.info('Making response to %s', url)
-                        response.raise_for_status()
-                        html = await response.text()
-                        self._logger.info('Response recieved from %s', url)
-                        return html
+                    
+                    self._number_of_https_requests = self._number_of_https_requests + 1
+                    
+                    try:
+                        self._logger.info('Making HTTPS request %s', url)
+                        self._logger.info('Number of active requests are: %s', self._number_of_https_requests)
+                        async with self._session.get(url=url) as response:
+                            self._logger.info('Making response to %s', url)
+                            response.raise_for_status()
+                            html = await response.text()
+                            self._logger.info('Response recieved from %s', url)
+                            return html
+                    finally:
+                            self._number_of_https_requests = self._number_of_https_requests - 1
+                            self._logger.info('Number of active requests are: %s', self._number_of_https_requests)
+                            local_time_finisf = time.perf_counter()
+                            time_from_begining = local_time_finisf - self._timer_start
+                            speed = len(self._queue._processed_urls) / time_from_begining
+                            self._logger.info('Current average speed in pages per second: %s', speed)
+
+                        
+        
         except aiohttp.ClientResponseError as e:
             self._logger.error("HTTP ошибка %s: %s", e.status, url)
             return None
@@ -158,6 +179,7 @@ class AsyncCrawler():
         except aiohttp.ClientError as e:
             self._logger.error("Сетевая ошибка %s: %s", url, e)
             return None
+
 
 
 
