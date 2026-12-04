@@ -7,6 +7,7 @@ from urllib.parse import urlparse
 import Day_3_Semaphore
 import json
 import time
+import Day_4_Rate_Limiter
 
 
 
@@ -42,6 +43,8 @@ class AsyncCrawler():
         self._max_pages = 0
         self._number_of_https_requests = 0
         self._timer_start = 0
+        self._rate_limiter = Day_4_Rate_Limiter.RateLimiter()
+        
 
         
 
@@ -63,6 +66,9 @@ class AsyncCrawler():
         self._url_depths = {url : 0  for url in start_urls}
         for start_url in start_urls:
             self._queue.add_url(url=start_url, priority=0)
+
+        
+
         tasks = [
             asyncio.create_task(self._worker(self._queue, max_pages=max_pages))
             for _ in range(self._n_workers)
