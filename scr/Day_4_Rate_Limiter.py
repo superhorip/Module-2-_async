@@ -20,25 +20,64 @@ class  RobotsParser():
 
     
 
+    # async def fetch_robots(self, base_url: str) -> dict:
+    #     ''' — загрузка robots.txt'''
+    #     if not isinstance(base_url, str):
+    #         raise TypeError('Wrong type')
+    #     domain = self.get_domain(url=base_url)
+    #     if domain not in self._robot_files:        
+    #         robot_link = domain.rstrip('/') + '/robots.txt'
+    #         async with self._session.get(url=robot_link) as response:
+    #             if response.status == 404:
+    #                 self._robot_files[domain] = True
+    #                 return self._robot_files[domain] #кен фетч кадлый 
+    #             response.raise_for_status()
+    #             robot_file = await response.text()
+    #         parcer = RobotFileParser()
+    #         parcer.parse(robot_file.splitlines())
+    #         self._robot_files[domain] = parcer
+    #         return  self._robot_files[domain]
+    #     else:
+    #         return self._robot_files[domain]
+
     async def fetch_robots(self, base_url: str) -> dict:
         ''' — загрузка robots.txt'''
         if not isinstance(base_url, str):
             raise TypeError('Wrong type')
         domain = self.get_domain(url=base_url)
-        if domain not in self._robot_files:        
-            robot_link = domain.rstrip('/') + '/robots.txt'
-            async with self._session.get(url=robot_link) as response:
-                if response.status == 404:
-                    self._robot_files[domain] = True
-                    return self._robot_files[domain]кен фетч кадлый 
-                response.raise_for_status()
-                robot_file = await response.text()
-            parcer = RobotFileParser()
-            parcer.parse(robot_file.splitlines())
-            self._robot_files[domain] = parcer
-            return  self._robot_files[domain]
+        if domain not in self._robot_files:
+            try:        
+                robot_link = domain.rstrip('/') + '/robots.txt'
+                async with self._session.get(url=robot_link) as response:
+                    if response.status == 404:
+                        self._robot_files[domain] = True
+                        return self._robot_files[domain] #кен фетч кадлый 
+                    response.raise_for_status()
+                    robot_file = await response.text()
+                parcer = RobotFileParser()
+                parcer.parse(robot_file.splitlines())
+                self._robot_files[domain] = parcer
+                return  self._robot_files[domain]
+            except aiohttp.ClientResponseError as e:
+                self._logger.error("HTTP ошибка %s: %s", e.status, domain)
+                return None
+            
+            except asyncio.TimeoutError:
+                self._logger.error("Превышено время ожидания: %s", domain)
+                return None            
+
+            except aiohttp.ClientError as e:
+                self._logger.error("Сетевая ошибка %s: %s", domain, e)
+                return None
         else:
             return self._robot_files[domain]
+
+        
+   
+
+
+
+
 
 
     
@@ -57,16 +96,23 @@ class  RobotsParser():
         return parser.can_fetch(useragent=user_agent, url=url)
 
 
-                
-       
-        
 
-
-
-
-    def get_crawl_delay(self, user_agent: str = "*") -> float:
+    def get_crawl_delay(self, url: str, user_agent: str = "*") -> float | None:
         ''' — получение задержки из robots.txt'''
-        pass
+        if not isinstance(url, str):
+            raise TypeError('Wrong type')
+        if not isinstance(user_agent, str):
+            raise TypeError('Wrong type')
+        domain = self.get_domain(url=url)
+        if domain not in self._robot_files:
+            return None
+        if self._robot_files[domain] is True:
+            return None
+        delay = self._robot_files[domain].crawl_delay(user_agent)
+        return delay
+
+
+
 
     def get_domain(self, url: str) -> str:
         if not isinstance(url, str):
