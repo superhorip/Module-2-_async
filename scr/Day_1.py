@@ -15,7 +15,7 @@ import Day_4_Rate_Limiter
 
 
 class AsyncCrawler():
-    def __init__(self, max_concurrent: int = 20, max_depth: int =3,  exclude_patterns: list = ["/login", "/register", ".pdf"], include_patterns: list =["/blog/", "/articles/"]):
+    def __init__(self, max_concurrent: int = 20, max_depth: int =3,  exclude_patterns: list = [], include_patterns: list =[]):
         if not isinstance(max_concurrent, int):
             raise TypeError('Wrong type')
         if not isinstance(max_depth, int):
@@ -43,7 +43,8 @@ class AsyncCrawler():
         self._max_pages = 0
         self._number_of_https_requests = 0
         self._timer_start = 0
-        self._rate_limiter = Day_4_Rate_Limiter.RateLimiter()
+        self._rate_limiter = Day_4_Rate_Limiter.RateLimiter(requests_per_second=5.0, per_domain=False)
+        self._robot_parser = Day_4_Rate_Limiter.RobotsParser(session=self._session)
         
 
         
@@ -136,14 +137,6 @@ class AsyncCrawler():
                 self._queue._queue.task_done()
 
 
-                
-
-        
-        
-
-
-
-
 
     async def fetch_url(self, url: str) -> str | None:
         if not isinstance(url, str):
@@ -152,7 +145,7 @@ class AsyncCrawler():
             local_semaphore = self._semaphore.get_semaphore(url=url)
             async with local_semaphore:
                 async with self._global_semaphore:
-                    
+                    await self._rate_limiter.acquire(domain=self.get_domain(url=url))
                     self._number_of_https_requests = self._number_of_https_requests + 1
                     
                     try:
@@ -167,8 +160,8 @@ class AsyncCrawler():
                     finally:
                             self._number_of_https_requests = self._number_of_https_requests - 1
                             self._logger.info('Number of active requests are: %s', self._number_of_https_requests)
-                            local_time_finisf = time.perf_counter()
-                            time_from_begining = local_time_finisf - self._timer_start
+                            local_time_finish = time.perf_counter()
+                            time_from_begining = local_time_finish - self._timer_start
                             speed = len(self._queue._processed_urls) / time_from_begining
                             self._logger.info('Current average speed in pages per second: %s', speed)
 
@@ -186,10 +179,6 @@ class AsyncCrawler():
             self._logger.error("Сетевая ошибка %s: %s", url, e)
             return None
 
-
-
-
-        
 
     async def fetch_urls(self, urls: list[str]) -> dict[str, str]:
         ''' async loading of urls '''
