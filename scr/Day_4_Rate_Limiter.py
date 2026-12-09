@@ -5,6 +5,7 @@ import json
 import time
 from urllib.robotparser import RobotFileParser as RobotFileParser
 from urllib.parse import urlparse
+import random
 
 
 
@@ -113,11 +114,18 @@ class RateLimiter():
     ''' - 🔄 Отдельные лимиты для каждого домена
 - 🌍 Глобальный лимит (если per_domain=False)
     '''
-    def __init__(self, requests_per_second: float = 1.0, per_domain: bool = True):
+    def __init__(self, requests_per_second: float = 1.0, per_domain: bool = True, respect_robots: bool = True, min_delay: float = 1 | None):
         if not isinstance(requests_per_second, float):
             raise TypeError('Wrong type')        
         if not isinstance(per_domain, bool):
-            raise TypeError('Wrong type')   
+            raise TypeError('Wrong type')
+        if not isinstance(min_delay, float):
+            raise TypeError('Wrong type')        
+
+        if requests_per_second <= 0:
+            raise ValueError('Zero or below zero values are not allowed')
+        if min_delay <= 0:
+            raise ValueError('Zero or below zero values are not allowed')        
         
 
         self._global_request_per_second = requests_per_second
@@ -126,9 +134,11 @@ class RateLimiter():
         self._lock = asyncio.Lock()
         self._last_domen_request_time: dict[str, float] = dict()
         self._last_global_request_time = time.perf_counter()
-        self._domain_locks: dict[str, asyncio.Lock] = dict() # stores domain: lock 
+        self._domain_locks: dict[str, asyncio.Lock] = dict() # stores domain: lock
+        self._respect_robots = respect_robots
+        self._min_delay = min_delay
 
-    async def acquire(self, robot_parser: RobotsParser, domain: str = None, user_agent: str = "*" ):
+    async def acquire(self, robot_parser: RobotsParser, domain: str = None, user_agent: str = "*"):
         ''' — ожидание разрешения на запрос'''
         if not isinstance(domain, str):
             raise TypeError('Wrong type')
@@ -144,12 +154,14 @@ class RateLimiter():
     async def global_ticker(self) -> bool:
         async with self._lock:
             current_time = time.perf_counter()
+            jitter = random.uniform(1, 3)
             result, time_to_wait = self.check_time_dif(start_time=self._last_global_request_time, end_time=current_time, domain_request_per_sec=None)
             if not result:
-                await asyncio.sleep(time_to_wait)
+                await asyncio.sleep(time_to_wait + jitter)
                 self._last_global_request_time = time.perf_counter()
                 return True
             else:
+                await asyncio.sleep(jitter)
                 self._last_global_request_time = time.perf_counter()
                 return True
 
@@ -163,7 +175,11 @@ class RateLimiter():
         if domain not in self._last_domen_request_time:
             self._last_domen_request_time[domain] = time.perf_counter()
         async with self._domain_locks[domain]:
-            must_time_to_wait_within_domain = robot_parser.get_crawl_delay(url=domain, user_agent=user_agent)
+            if self._respect_robots == True:
+                must_time_to_wait_within_domain = robot_parser.get_crawl_delay(url=domain, user_agent=user_agent)
+            else:
+                must_time_to_wait_within_domain = None
+
             if must_time_to_wait_within_domain is None or must_time_to_wait_within_domain == 0:
                 domain_request_per_sec = self._global_request_per_second
             else:
@@ -172,15 +188,15 @@ class RateLimiter():
             last_request_time = self._last_domen_request_time[domain]
             current_time = time.perf_counter()
             result, time_to_wait = self.check_time_dif(start_time=last_request_time, end_time=current_time, domain_request_per_sec=domain_request_per_sec)
+            jitter = random.uniform(1, 3)            
             if not result:
-                await asyncio.sleep(time_to_wait)
+                await asyncio.sleep(time_to_wait + jitter)
                 self._last_domen_request_time[domain] = time.perf_counter()
                 return True
             else:
+                await asyncio.sleep(jitter)
                 self._last_domen_request_time[domain] = time.perf_counter()
                 return True        
-
-
 
 
     def check_time_dif(self, start_time: float, end_time: float, domain_request_per_sec: float | None) -> tuple[bool, float]:
@@ -195,17 +211,48 @@ class RateLimiter():
         if not isinstance(domain_request_per_sec, float) and domain_request_per_sec is not None:
             raise TypeError('Wrong type')
         if domain_request_per_sec is None:
-            time_to_wait = 1 / self._global_request_per_second
-            if time_to_wait <= (end_time - start_time):
-                return True , (time_to_wait -(end_time - start_time))
+            if self._min_delay is not None:
+                max_delay = max(self._min_delay, 1/self._global_request_per_second)
             else:
-                return False, (time_to_wait-(end_time - start_time))
+                max_delay = 1/self._global_request_per_second
         if domain_request_per_sec is not None:
-            time_to_wait = 1 / domain_request_per_sec
-            if time_to_wait <= (end_time - start_time):
-                return True , (time_to_wait -(end_time - start_time))
+            if self._min_delay is not None:
+                max_delay = max(self._min_delay, 1/domain_request_per_sec)
             else:
-                return False, (time_to_wait-(end_time - start_time))            
+                max_delay = 1/domain_request_per_sec
+
+        time_to_wait = max_delay
+        if time_to_wait <= (end_time - start_time):
+            return True , (time_to_wait -(end_time - start_time))
+        else:
+            return False, (time_to_wait-(end_time - start_time))
+      
+          
+
+    # def check_time_dif(self, start_time: float, end_time: float, domain_request_per_sec: float | None) -> tuple[bool, float]:
+    #     '''counts time wait or not to wait 
+    #     if domain_request_per_sec is None method counts  for global requests_per_second parameter
+    #     if domain_request_per_sec is value it counts using domain limitations from RobotParser
+    #     '''
+    #     if not isinstance(start_time, float):
+    #         raise TypeError('Wrong type')
+    #     if not isinstance(end_time, float):
+    #         raise TypeError('Wrong type')
+    #     if not isinstance(domain_request_per_sec, float) and domain_request_per_sec is not None:
+    #         raise TypeError('Wrong type')
+    #     if domain_request_per_sec is None:
+    #         time_to_wait = 1 / self._global_request_per_second
+            
+    #         if time_to_wait <= (end_time - start_time):
+    #             return True , (time_to_wait -(end_time - start_time))
+    #         else:
+    #             return False, (time_to_wait-(end_time - start_time))
+    #     if domain_request_per_sec is not None:
+    #         time_to_wait = 1 / domain_request_per_sec
+    #         if time_to_wait <= (end_time - start_time):
+    #             return True , (time_to_wait -(end_time - start_time))
+    #         else:
+    #             return False, (time_to_wait-(end_time - start_time))            
 
 
 

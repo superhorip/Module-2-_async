@@ -15,7 +15,9 @@ import Day_4_Rate_Limiter
 
 
 class AsyncCrawler():
-    def __init__(self, max_concurrent: int = 20, max_depth: int =3,  exclude_patterns: list = [], include_patterns: list =[], user_agent: str = '*'):
+    def __init__(self, max_concurrent: int = 20, max_depth: int =3,  exclude_patterns: list = [], include_patterns: list =[], user_agent: str = '*', 
+                 requests_per_second=5.0, per_domain=False, respect_robots: bool = True
+                 ):
         if not isinstance(max_concurrent, int):
             raise TypeError('Wrong type')
         if not isinstance(max_depth, int):
@@ -26,13 +28,21 @@ class AsyncCrawler():
             raise TypeError('Wrong type')                 
         if not isinstance(user_agent, str):
             raise TypeError('Wrong type')        
+        if not isinstance(requests_per_second, float):
+            raise TypeError('Wrong type')        
+        if not isinstance(per_domain, bool):
+            raise TypeError('Wrong type')
+        if not isinstance(respect_robots, bool):
+            raise TypeError('Wrong type')                   
         self._max_concurrent = max_concurrent
+        self._respect_robots = respect_robots
         self._same_domain_only = False
         self._exclude_patterns = exclude_patterns
         self._include_patterns = include_patterns
         self._semaphore = Day_3_Semaphore.SemaphoreManager(max_concurrent=max_concurrent)
         self._global_semaphore = self._semaphore.get_global_semaphore()
-        self._session = aiohttp.ClientSession(timeout = aiohttp.ClientTimeout(total=5, connect=5, sock_read=2))
+        self._user_agent = user_agent        
+        self._session = aiohttp.ClientSession(timeout = aiohttp.ClientTimeout(total=5, connect=5, sock_read=2), headers={"User-Agent": self._user_agent} )
         self._logger = logging.getLogger(f'{__name__}.{self.__class__.__name__} ')
         self._n_workers = 10
         self._parser = parser.HTMLParser(logger=self._logger)
@@ -45,8 +55,7 @@ class AsyncCrawler():
         self._max_pages = 0
         self._number_of_https_requests = 0
         self._timer_start = 0
-        self._user_agent = user_agent
-        self._rate_limiter = Day_4_Rate_Limiter.RateLimiter(requests_per_second=5.0, per_domain=False)
+        self._rate_limiter = Day_4_Rate_Limiter.RateLimiter(requests_per_second=requests_per_second, per_domain=per_domain, respect_robots=self._respect_robots)
         self._robot_parser = Day_4_Rate_Limiter.RobotsParser(session=self._session)
         
 
@@ -144,15 +153,16 @@ class AsyncCrawler():
     async def fetch_url(self, url: str) -> str | None:
         if not isinstance(url, str):
             raise TypeError('Wrong type')
-        domain = self.get_domain(url=url)
+        domain = self._robot_parser.get_domain(url=url)
         try:
             local_semaphore = self._semaphore.get_semaphore(url=url)
             async with local_semaphore:
                 async with self._global_semaphore:
-                    await self._robot_parser.fetch_robots(base_url=url)
-                    can_fetch = self._robot_parser.can_fetch(url=url, user_agent=self._user_agent)
-                    if not can_fetch:
-                        return None
+                    if self._respect_robots:
+                        await self._robot_parser.fetch_robots(base_url=url)
+                        can_fetch = self._robot_parser.can_fetch(url=url, user_agent=self._user_agent)
+                        if not can_fetch:
+                            return None
 
                     await self._rate_limiter.acquire(domain=domain,robot_parser=self._robot_parser, user_agent=self._user_agent)
                     self._number_of_https_requests = self._number_of_https_requests + 1
