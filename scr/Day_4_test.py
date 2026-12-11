@@ -10,44 +10,79 @@ import time
 import Day_4_Rate_Limiter
 import Day_1
 
+
+import asyncio
+import logging
+import time
+import Day_1
+
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+    format="%(asctime)s | %(levelname)s | %(message)s"
 )
 
 
-urls_list = [
-    #"https://www.google.com",
-    "https://www.python.org",
-    "https://tpu.ru/"
-]
+async def test_crawler(per_domain: bool):
+    crawler = Day_1.AsyncCrawler(
+        max_concurrent=5,
+        requests_per_second=2.0,
+        per_domain=per_domain,
+        respect_robots=True,
+        user_agent="MyBot/1.0"
+    )
+
+    urls = [
+        "https://httpbin.org/html",
+        "https://httpbin.org/get",
+        "https://www.python.org/",
+        "https://httpbin.org/deny"
+    ]
+
+    try:
+        # Проверка robots.txt
+        await crawler._robot_parser.fetch_robots("https://httpbin.org")
+
+        assert crawler._robot_parser.can_fetch(
+            urls[0], user_agent="MyBot/1.0"
+        )
+        assert not crawler._robot_parser.can_fetch(
+            urls[3], user_agent="MyBot/1.0"
+        )
+
+        # Проверка rate limiting для разных доменов
+        start = time.perf_counter()
+        results = await crawler.fetch_urls(urls)
+        elapsed = time.perf_counter() - start
+
+        print(f"\nPer domain: {per_domain}")
+        print(f"Elapsed: {elapsed:.2f} sec")
+        print(f"Successful: {len(results)}")
+        print(f"Blocked: {crawler._num_of_blocked_urls_by_robots}")
+
+        if crawler._delay_count:
+            average = crawler._total_delay / crawler._delay_count
+            print(f"Average delay: {average:.2f} sec")
+
+        assert crawler._num_of_blocked_urls_by_robots == 1
+        print("Robots test: OK")
+
+        # Проверка exponential backoff
+        # await crawler.fetch_url("https://httpbin.org/status/503")
+
+        # Демонстрация полного обхода
+        await crawler.crawl(
+            start_urls=["https://httpbin.org/html"],
+            max_pages=1,
+            same_domain_only=True
+        )
+
+    finally:
+        await crawler.close()
 
 
-# async def main():
-#     session = aiohttp.ClientSession(timeout = aiohttp.ClientTimeout(total=5, connect=5, sock_read=2))
-
-#     robot_parser = Day_4_Rate_Limiter.RobotsParser(session=session)
-#     my_dict = await robot_parser.fetch_robots(urls_list[0])
-#     print (my_dict)
-#     print ("--------------------")
-#     reply = robot_parser.can_fetch(url='https://www.google.com/maps/maps/api/js', user_agent='AdsBot-Google' ) 
-#     print (reply)
-#     reply = robot_parser.can_fetch(url='https://www.google.com/maps/api/place/js/', user_agent='AdsBot-Google' )
-#     print (reply)                                   
-#     await robot_parser.close()
-    
+async def main():
+    await test_crawler(per_domain=True)
+    await test_crawler(per_domain=False)
 
 
-# asyncio.run(main=main())
-
-
-async def main2():
-    crawler = Day_1.AsyncCrawler(max_concurrent=20, max_depth=6)
-    await crawler.crawl(start_urls=urls_list, max_pages=200, same_domain_only=False)
-
-    await crawler.close()
-
-    
-
-
-asyncio.run(main=main2())
+asyncio.run(main())

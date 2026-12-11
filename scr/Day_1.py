@@ -16,7 +16,7 @@ import Day_4_Rate_Limiter
 
 class AsyncCrawler():
     def __init__(self, max_concurrent: int = 20, max_depth: int =3,  exclude_patterns: list = [], include_patterns: list =[], user_agent: str = '*', 
-                 requests_per_second=5.0, per_domain=False, respect_robots: bool = True
+                 requests_per_second=5.0, per_domain=True, respect_robots: bool = True
                  ):
         if not isinstance(max_concurrent, int):
             raise TypeError('Wrong type')
@@ -55,8 +55,21 @@ class AsyncCrawler():
         self._max_pages = 0
         self._number_of_https_requests = 0
         self._timer_start = 0
-        self._rate_limiter = Day_4_Rate_Limiter.RateLimiter(requests_per_second=requests_per_second, per_domain=per_domain, respect_robots=self._respect_robots)
+        self._rate_limiter = Day_4_Rate_Limiter.RateLimiter(requests_per_second=requests_per_second, per_domain=per_domain, respect_robots=self._respect_robots, min_delay = 1.0)
         self._robot_parser = Day_4_Rate_Limiter.RobotsParser(session=self._session)
+        self._back_off_max_retries = 3
+        self._back_off_retries_counter: dict[str, int] = dict()
+        self._num_of_blocked_urls_by_robots = 0
+        self._requests_counter = 0
+        self._requests_counter_timer = time.perf_counter()
+        self._last_request_times: dict[str, float] = dict()
+        self._total_delay: float = 0
+        self._delay_count: int = 0
+        self._per_domain = per_domain
+
+
+
+
         
 
         
@@ -162,14 +175,19 @@ class AsyncCrawler():
                         await self._robot_parser.fetch_robots(base_url=url)
                         can_fetch = self._robot_parser.can_fetch(url=url, user_agent=self._user_agent)
                         if not can_fetch:
+                            self._num_of_blocked_urls_by_robots += 1
+                            logging.info('URL is blocked by robor %s  :' , url )
+                            logging.info('Total number of blocked URLs by robots is %s :' , self._num_of_blocked_urls_by_robots )
                             return None
 
                     await self._rate_limiter.acquire(domain=domain,robot_parser=self._robot_parser, user_agent=self._user_agent)
+                    self.calculate_delay(domain=domain)
                     self._number_of_https_requests = self._number_of_https_requests + 1
                     
                     try:
                         self._logger.info('Making HTTPS request %s', url)
                         self._logger.info('Number of active requests are: %s', self._number_of_https_requests)
+                        self.requests_rate_counter()
                         async with self._session.get(url=url) as response:
                             self._logger.info('Making response to %s', url)
                             response.raise_for_status()
@@ -182,17 +200,18 @@ class AsyncCrawler():
                             local_time_finish = time.perf_counter()
                             time_from_begining = local_time_finish - self._timer_start
                             speed = len(self._queue._processed_urls) / time_from_begining
-                            self._logger.info('Current average speed in pages per second: %s', speed)
+                            self._logger.info('Current average speed in pages per second from start is: %s', speed)
+
 
                         
         
         except aiohttp.ClientResponseError as e:
             self._logger.error("HTTP ошибка %s: %s", e.status, url)
-            return None
+            return await self.back_off(url=url, error_status=e.status)
         
-        except asyncio.TimeoutError:
+        except asyncio.TimeoutError as e:
             self._logger.error("Превышено время ожидания: %s", url)
-            return None            
+            return await self.back_off(url=url, error_status=503)            
 
         except aiohttp.ClientError as e:
             self._logger.error("Сетевая ошибка %s: %s", url, e)
@@ -278,7 +297,63 @@ class AsyncCrawler():
             return True
         return False
             
-   
+    async def back_off(self, url, error_status: int):
+        '''1 проверить был ли уже back_off для этого урл
+        2 если нет добавить в словарь прибавить задержку сделать await запустить self.fetch_url
+        3 если был высчитать задержку по счетчику сделать await self.fetch_url
+        4 если счетчик попытко закончился return None'''
+        if error_status not in (429, 500, 502, 503, 504):
+            return None
+        if url not in self._back_off_retries_counter:
+            self._back_off_retries_counter[url] = 1
+            self._logger.info('Making back off number %s  for %s ', self._back_off_retries_counter[url], url)
+            await asyncio.sleep(1)
+            html = await self.fetch_url(url=url)
+            return html
+        if self._back_off_retries_counter[url] == self._back_off_max_retries:
+            return None
+        else:
+            self._logger.info('Making back off number %s  for %s ', self._back_off_retries_counter[url] + 1, url)
+            self._back_off_retries_counter[url] += 1
+            await asyncio.sleep(2 ** (self._back_off_retries_counter[url] - 1))
+            html = await self.fetch_url(url=url)
+            return html
+
+    def requests_rate_counter(self):
+        time_dif = time.perf_counter() - self._requests_counter_timer
+        self._requests_counter += 1
+        if time_dif < 2:
+            
+            return
+        else:
+            num_of_requests_per_sec = self._requests_counter / time_dif
+            self._logger.info('Num of requests per sec: %s', num_of_requests_per_sec )
+            self._requests_counter = 0
+            self._requests_counter_timer = time.perf_counter()
+            return 
+
+    def calculate_delay(self, domain: str):
+        ''' calculates average delay between http request'''
+        if self._per_domain == False:
+            domain = 'Global'
+        else:
+            domain = domain
+
+        if domain not in self._last_request_times:
+               self._last_request_times[domain] = time.perf_counter()
+               return
+        last_request_time = self._last_request_times[domain]
+        time_now = time.perf_counter()
+        time_between_delays = time_now - last_request_time
+        self._total_delay += time_between_delays
+        self._delay_count += 1
+        average_delay = self._total_delay / self._delay_count
+        self._logger.info('Average delay between requests for domain %s  is:  %s', domain, average_delay)
+        self._last_request_times[domain] = time.perf_counter()
+
+        
+
+    
 
 
 
@@ -286,3 +361,8 @@ class AsyncCrawler():
 
 
 
+
+
+
+
+ 

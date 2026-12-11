@@ -114,7 +114,7 @@ class RateLimiter():
     ''' - 🔄 Отдельные лимиты для каждого домена
 - 🌍 Глобальный лимит (если per_domain=False)
     '''
-    def __init__(self, requests_per_second: float = 1.0, per_domain: bool = True, respect_robots: bool = True, min_delay: float = 1 | None):
+    def __init__(self, requests_per_second: float = 1.0, per_domain: bool = True, respect_robots: bool = True, min_delay: float = 1.0):
         if not isinstance(requests_per_second, float):
             raise TypeError('Wrong type')        
         if not isinstance(per_domain, bool):
@@ -229,34 +229,7 @@ class RateLimiter():
       
           
 
-    # def check_time_dif(self, start_time: float, end_time: float, domain_request_per_sec: float | None) -> tuple[bool, float]:
-    #     '''counts time wait or not to wait 
-    #     if domain_request_per_sec is None method counts  for global requests_per_second parameter
-    #     if domain_request_per_sec is value it counts using domain limitations from RobotParser
-    #     '''
-    #     if not isinstance(start_time, float):
-    #         raise TypeError('Wrong type')
-    #     if not isinstance(end_time, float):
-    #         raise TypeError('Wrong type')
-    #     if not isinstance(domain_request_per_sec, float) and domain_request_per_sec is not None:
-    #         raise TypeError('Wrong type')
-    #     if domain_request_per_sec is None:
-    #         time_to_wait = 1 / self._global_request_per_second
-            
-    #         if time_to_wait <= (end_time - start_time):
-    #             return True , (time_to_wait -(end_time - start_time))
-    #         else:
-    #             return False, (time_to_wait-(end_time - start_time))
-    #     if domain_request_per_sec is not None:
-    #         time_to_wait = 1 / domain_request_per_sec
-    #         if time_to_wait <= (end_time - start_time):
-    #             return True , (time_to_wait -(end_time - start_time))
-    #         else:
-    #             return False, (time_to_wait-(end_time - start_time))            
-
-
-
-
+    
             
 
 
