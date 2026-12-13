@@ -16,7 +16,7 @@ import Day_4_Rate_Limiter
 
 class AsyncCrawler():
     def __init__(self, max_concurrent: int = 20, max_depth: int =3,  exclude_patterns: list = [], include_patterns: list =[], user_agent: str = '*', 
-                 requests_per_second=5.0, per_domain=True, respect_robots: bool = True
+                 requests_per_second=5.0, per_domain=True, respect_robots: bool = True, min_delay: float = 1.0, jitter_max: float = 3.0
                  ):
         if not isinstance(max_concurrent, int):
             raise TypeError('Wrong type')
@@ -33,7 +33,15 @@ class AsyncCrawler():
         if not isinstance(per_domain, bool):
             raise TypeError('Wrong type')
         if not isinstance(respect_robots, bool):
-            raise TypeError('Wrong type')                   
+            raise TypeError('Wrong type')
+        if not isinstance(min_delay, float):
+            raise TypeError('Wrong type')        
+        if not isinstance(jitter_max, float):
+            raise TypeError('Wrong type') 
+        if min_delay <= 0:
+            raise ValueError('Zero or below zero values are not allowed')         
+        if jitter_max <= 0:
+            raise ValueError('Zero or below zero values are not allowed')        
         self._max_concurrent = max_concurrent
         self._respect_robots = respect_robots
         self._same_domain_only = False
@@ -55,7 +63,7 @@ class AsyncCrawler():
         self._max_pages = 0
         self._number_of_https_requests = 0
         self._timer_start = 0
-        self._rate_limiter = Day_4_Rate_Limiter.RateLimiter(requests_per_second=requests_per_second, per_domain=per_domain, respect_robots=self._respect_robots, min_delay = 1.0)
+        self._rate_limiter = Day_4_Rate_Limiter.RateLimiter(requests_per_second=requests_per_second, per_domain=per_domain, respect_robots=self._respect_robots, min_delay = min_delay, jitter_max = jitter_max)
         self._robot_parser = Day_4_Rate_Limiter.RobotsParser(session=self._session)
         self._back_off_max_retries = 3
         self._back_off_retries_counter: dict[str, int] = dict()

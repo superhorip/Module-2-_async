@@ -114,18 +114,22 @@ class RateLimiter():
     ''' - 🔄 Отдельные лимиты для каждого домена
 - 🌍 Глобальный лимит (если per_domain=False)
     '''
-    def __init__(self, requests_per_second: float = 1.0, per_domain: bool = True, respect_robots: bool = True, min_delay: float = 1.0):
+    def __init__(self, requests_per_second: float = 1.0, per_domain: bool = True, respect_robots: bool = True, min_delay: float = 1.0, jitter_max: float = 1.0):
         if not isinstance(requests_per_second, float):
             raise TypeError('Wrong type')        
         if not isinstance(per_domain, bool):
             raise TypeError('Wrong type')
         if not isinstance(min_delay, float):
             raise TypeError('Wrong type')        
+        if not isinstance(jitter_max, float):
+            raise TypeError('Wrong type')        
 
         if requests_per_second <= 0:
             raise ValueError('Zero or below zero values are not allowed')
         if min_delay <= 0:
             raise ValueError('Zero or below zero values are not allowed')        
+        if jitter_max <= 0:
+            raise ValueError('Zero or below zero values are not allowed')           
         
 
         self._global_request_per_second = requests_per_second
@@ -137,6 +141,7 @@ class RateLimiter():
         self._domain_locks: dict[str, asyncio.Lock] = dict() # stores domain: lock
         self._respect_robots = respect_robots
         self._min_delay = min_delay
+        self._jitter_max = jitter_max
 
     async def acquire(self, robot_parser: RobotsParser, domain: str = None, user_agent: str = "*"):
         ''' — ожидание разрешения на запрос'''
@@ -145,7 +150,7 @@ class RateLimiter():
         if not isinstance(robot_parser, RobotsParser):
             raise TypeError('Wrong type')                    
         if self._per_domain is False:
-            await self.global_ticker()
+            await self.global_ticker(domain=domain, robot_parser=robot_parser, user_agent=user_agent)
         if self._per_domain is True:
             await self.domain_ticker(robot_parser=robot_parser, user_agent=user_agent, domain=domain)
         
@@ -154,7 +159,7 @@ class RateLimiter():
     async def global_ticker(self) -> bool:
         async with self._lock:
             current_time = time.perf_counter()
-            jitter = random.uniform(1, 3)
+            jitter = random.uniform(0.0, self._jitter_max)
             result, time_to_wait = self.check_time_dif(start_time=self._last_global_request_time, end_time=current_time, domain_request_per_sec=None)
             if not result:
                 await asyncio.sleep(time_to_wait + jitter)
@@ -164,6 +169,37 @@ class RateLimiter():
                 await asyncio.sleep(jitter)
                 self._last_global_request_time = time.perf_counter()
                 return True
+
+    async def global_ticker(self, domain: str, robot_parser: RobotsParser, user_agent: str = '*') -> bool:
+        async with self._lock:
+            current_time = time.perf_counter()
+
+            # Global rate limit
+            _, global_wait = self.check_time_dif(start_time=self._last_global_request_time, end_time=current_time,  domain_request_per_sec=None )
+            global_wait = max(0.0, global_wait)
+
+            # Crawl-delay for current domain
+            domain_wait = 0.0
+
+            if self._respect_robots:
+                crawl_delay = robot_parser.get_crawl_delay(url=domain, user_agent=user_agent)
+
+                if crawl_delay is not None and crawl_delay > 0:
+                    last_domain_time = self._last_domen_request_time.get(domain)
+
+                    if last_domain_time is not None:
+                        domain_wait = max(0.0, crawl_delay - (current_time - last_domain_time) )
+
+            # Respect both limits
+            jitter = random.uniform(0.0, self._jitter_max)
+            await asyncio.sleep(max(global_wait, domain_wait) + jitter)
+
+            # Update request timestamps
+            request_time = time.perf_counter()
+            self._last_global_request_time = request_time
+            self._last_domen_request_time[domain] = request_time
+
+            return True
 
 
     async def domain_ticker(self, domain, robot_parser: RobotsParser, user_agent: str = '*') -> bool:
@@ -188,7 +224,7 @@ class RateLimiter():
             last_request_time = self._last_domen_request_time[domain]
             current_time = time.perf_counter()
             result, time_to_wait = self.check_time_dif(start_time=last_request_time, end_time=current_time, domain_request_per_sec=domain_request_per_sec)
-            jitter = random.uniform(1, 3)            
+            jitter = random.uniform(0.0, self._jitter_max)            
             if not result:
                 await asyncio.sleep(time_to_wait + jitter)
                 self._last_domen_request_time[domain] = time.perf_counter()
