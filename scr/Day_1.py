@@ -78,10 +78,6 @@ class AsyncCrawler():
 
 
 
-        
-
-        
-
     async def crawl(self, start_urls: list[str], max_pages: int = 100, same_domain_only: bool = False) -> dict:
         '''— основной метод краулинга
         - 📋 Использование очереди для управления URL
