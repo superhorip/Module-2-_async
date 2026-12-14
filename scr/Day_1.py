@@ -8,6 +8,7 @@ import Day_3_Semaphore
 import json
 import time
 import Day_4_Rate_Limiter
+import Day_5_retry
 
 
 
@@ -74,6 +75,7 @@ class AsyncCrawler():
         self._total_delay: float = 0
         self._delay_count: int = 0
         self._per_domain = per_domain
+        self._retry_strategy = Day_5_retry.RetryStrategy(max_retries=3, backoff_factor=2.0, retry_on=[Day_5_retry.TransientError, Day_5_retry.NetworkError])
 
 
 
@@ -208,18 +210,26 @@ class AsyncCrawler():
 
 
                         
-        
+ 
+
+
         except aiohttp.ClientResponseError as e:
             self._logger.error("HTTP ошибка %s: %s", e.status, url)
-            return await self.back_off(url=url, error_status=e.status)
+            if e.status in (408, 429, 500, 502, 503, 504):
+                raise Day_5_retry.TransientError(status=e.status) from e
+            else:
+                raise Day_5_retry.PermanentError(status=e.status) from e
+
+
         
         except asyncio.TimeoutError as e:
             self._logger.error("Превышено время ожидания: %s", url)
-            return await self.back_off(url=url, error_status=503)            
+            raise Day_5_retry.TransientError() from e
+       
 
         except aiohttp.ClientError as e:
             self._logger.error("Сетевая ошибка %s: %s", url, e)
-            return None
+            raise Day_5_retry.NetworkError() from e
 
 
     async def fetch_urls(self, urls: list[str]) -> dict[str, str]:
@@ -237,13 +247,35 @@ class AsyncCrawler():
     async def fetch_and_parse(self, url: str) -> dict | None:
         if not isinstance(url, str):
             raise TypeError('Wrong type')
-        html = await self.fetch_url(url=url)
+        
+        html = await retry_strategy.execute_with_retry(crawler.self.fetch_url, url=url)
+        #html = await self.fetch_url(url=url)
+
+
         if html is None:
             return None
-        parser_obj = parser.HTMLParser(logger=self._logger)
-        parsed_results = await parser_obj.parse_html(html=html, url=url)
+        try:
+            parser_obj = parser.HTMLParser(logger=self._logger)
+            parsed_results = await parser_obj.parse_html(html=html, url=url)
+        except Exception as e:
+            raise Day_5_retry.ParseError() from e            
+
         return parsed_results
 
+    # async def fetch_and_parse(self, url: str) -> dict | None:
+    #     if not isinstance(url, str):
+    #         raise TypeError('Wrong type')
+        
+    #     html = await self.fetch_url(url=url)
+    #     if html is None:
+    #         return None
+    #     try:
+    #         parser_obj = parser.HTMLParser(logger=self._logger)
+    #         parsed_results = await parser_obj.parse_html(html=html, url=url)
+    #     except Exception as e:
+    #         raise Day_5_retry.ParseError() from e            
+
+    #     return parsed_results
 
     def get_domain(self, url: str) -> str:
         if not isinstance(url, str):

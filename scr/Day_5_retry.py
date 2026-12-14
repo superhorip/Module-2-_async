@@ -7,6 +7,32 @@ from urllib.robotparser import RobotFileParser as RobotFileParser
 from urllib.parse import urlparse
 import random
 
+class TransientError(Exception):
+    def __init__(self, status: int | None = None):
+        self.status = status
+        super().__init__(status)
+    
+
+
+class PermanentError(Exception):
+    def __init__(self, status: int | None = None):
+            self.status = status
+            super().__init__(status)
+
+
+class NetworkError(Exception):
+    def __init__(self, status: int | None = None):
+            self.status = status
+            super().__init__(status)        
+     
+
+
+
+class ParseError(Exception):
+    def __init__(self, status: int | None = None):
+        self.status = status
+        super().__init__(status)
+
 
 
 class RertySAtrategy():
@@ -46,7 +72,7 @@ class RertySAtrategy():
         - aiohttp.ClientPayloadError — тело ответа передано не полностью либо повреждено при передаче.
         Первые три входят в семейство aiohttp.ClientConnectionError. Отдельно повторно проверять каждое необязательно. 
         Правило: ограниченное количество повторов с backoff.
-        
+
         3. PermanentError — неповторяемые ошибки
         Не повторять запрос
         HTTP-статусы:
@@ -58,8 +84,9 @@ class RertySAtrategy():
         Ошибка возникает в fetch_and_parse(), когда HTML уже загружен, но parse_html() не смог его корректно обработать.
         Если парсер явно сообщает о невозможности обработать HTML, относишь эту ситуацию к ParseError.
         Важно: не записывай все ValueError и TypeError в ошибки парсинга — они могут означать обычную ошибку в твоём Python-коде.
-
-
-
         '''
         pass
+
+    async def execute_with_retry(self, coro, *args, **kwargs):
+         pass
+         
