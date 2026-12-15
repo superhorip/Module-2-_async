@@ -35,8 +35,28 @@ class ParseError(Exception):
 
 
 
-class RertySAtrategy():
-    def __init__(self,  max_retries: int = 3, backoff_factor: float = 2.0, retry_on: list =['TransientError', 'NetworkError']):
+class RetryStrategy():
+    def __init__(self,  connect: int, sock_read: int, total: int, max_retries: int , backoff_factor: float , retry_on: list =[TransientError, NetworkError]):
+        if not isinstance(backoff_factor, float):
+            raise TypeError('Wrong type')
+        if backoff_factor <= 0:
+            raise ValueError('Zero or below zero values are not allowed')
+        if not isinstance(max_retries, int):
+            raise TypeError('Wrong type')
+        if max_retries <= 0:
+            raise ValueError('Zero or below zero values are not allowed')
+        if not isinstance(retry_on, list):
+            raise TypeError('Wrong type')          
+        self._back_off_factor = backoff_factor
+        self._connect = connect
+        self._sock_read = sock_read
+        self._total = total
+        self._max_retries = max_retries
+
+        self._retry_on = retry_on
+        self._back_off_retries_counter: dict[str, int] = dict()
+        self._request_timout = aiohttp.ClientTimeout(connect=connect,  sock_read=sock_read, total=total )
+
         '''
         -⏰ TransientError — временные ошибки (таймауты, 503, 429)
         - ❌ PermanentError — постоянные ошибки (404, 403, 401)
@@ -87,6 +107,90 @@ class RertySAtrategy():
         '''
         pass
 
+
+
     async def execute_with_retry(self, coro, *args, **kwargs):
-         pass
-         
+        '''
+        '''
+
+        fetch_url = coro # getting coroutine
+        url = args
+        transient: bool = False # If false means network error
+        
+        
+        for i in range(self._max_retries):
+            if url not in self._back_off_retries_counter[url]:
+                self._back_off_retries_counter[url] = 1
+            if self._back_off_retries_counter[url] == self._max_retries:
+                return None
+            try:
+                request_timout = self.calculate_timout(num_of_retry=i + 1)
+                html = await fetch_url(url = args, timeout = request_timout)
+                self._back_off_retries_counter[url] += 1
+                return html
+            except (TransientError, NetworkError, PermanentError) as e:
+                if isinstance(e, PermanentError):
+                    return None
+                if isinstance(e, TransientError):
+                    transient = True
+                    error = e
+                    self._back_off_retries_counter[url] = i + 1
+                    back_off = self.calculate_back_off(transient=transient, error=error, url=url)
+                    await asyncio.sleep(back_off)
+                if isinstance(e, NetworkError):
+                    transient = False
+                    error = e
+                    self._back_off_retries_counter[url] = i + 1
+                    back_off = self.calculate_back_off(transient=transient, error=error, url=url)
+                    await asyncio.sleep(back_off)
+
+
+            
+
+
+
+    def calculate_back_off(self, transient: bool, error: Exception, url: str) -> float:
+        if transient and error.status() in (408, 500, 502, 503, 504):
+            return (2 ** (self._back_off_retries_counter[url] - 1))
+        if transient and error.status() in (429):
+            return (2 ** (self._back_off_retries_counter[url] - 1))*2
+        if transient and error.status() is None:
+            return (2 ** (self._back_off_retries_counter[url] - 1))
+        if not transient:
+            return (2 ** (self._back_off_retries_counter[url] - 1))*0.5 
+
+    def calculate_timout(self, num_of_retry: int) -> aiohttp.ClientTimeout:
+        connect = self._connect * 2 ** num_of_retry
+        sock_read = self._sock_read * 2 ** num_of_retry
+        total = self._total * 2 ** num_of_retry
+        request_timout = aiohttp.ClientTimeout(connect=connect,  sock_read=sock_read, total=total )
+        return request_timout
+
+
+
+
+
+
+
+
+    # async def back_off(self, url, error_status: int):
+    #     '''1 проверить был ли уже back_off для этого урл
+    #     2 если нет добавить в словарь прибавить задержку сделать await запустить self.fetch_url
+    #     3 если был высчитать задержку по счетчику сделать await self.fetch_url
+    #     4 если счетчик попытко закончился return None'''
+    #     if error_status not in (429, 500, 502, 503, 504):
+    #         return None
+    #     if url not in self._back_off_retries_counter:
+    #         self._back_off_retries_counter[url] = 1
+    #         self._logger.info('Making back off number %s  for %s ', self._back_off_retries_counter[url], url)
+    #         await asyncio.sleep(1)
+    #         html = await self.fetch_url(url=url)
+    #         return html
+    #     if self._back_off_retries_counter[url] == self._back_off_max_retries:
+    #         return None
+    #     else:
+    #         self._logger.info('Making back off number %s  for %s ', self._back_off_retries_counter[url] + 1, url)
+    #         self._back_off_retries_counter[url] += 1
+    #         await asyncio.sleep(2 ** (self._back_off_retries_counter[url] - 1))
+    #         html = await self.fetch_url(url=url)
+    #         return html

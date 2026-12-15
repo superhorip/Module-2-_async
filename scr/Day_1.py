@@ -17,7 +17,9 @@ import Day_5_retry
 
 class AsyncCrawler():
     def __init__(self, max_concurrent: int = 20, max_depth: int =3,  exclude_patterns: list = [], include_patterns: list =[], user_agent: str = '*', 
-                 requests_per_second=5.0, per_domain=True, respect_robots: bool = True, min_delay: float = 1.0, jitter_max: float = 3.0
+                 requests_per_second=5.0, per_domain=True, respect_robots: bool = True, min_delay: float = 1.0, jitter_max: float = 3.0,
+                 backoff_factor: float = 3.0, max_retries: int = 3, retry_on=[Day_5_retry.TransientError, Day_5_retry.NetworkError],
+                 connect: int = 5, sock_read: int = 2, total: int = 5
                  ):
         if not isinstance(max_concurrent, int):
             raise TypeError('Wrong type')
@@ -42,7 +44,30 @@ class AsyncCrawler():
         if min_delay <= 0:
             raise ValueError('Zero or below zero values are not allowed')         
         if jitter_max <= 0:
-            raise ValueError('Zero or below zero values are not allowed')        
+            raise ValueError('Zero or below zero values are not allowed')  
+        if not isinstance(backoff_factor, float):
+            raise TypeError('Wrong type')
+        if backoff_factor <= 0:
+            raise ValueError('Zero or below zero values are not allowed')
+        if not isinstance(max_retries, int):
+            raise TypeError('Wrong type')
+        if max_retries <= 0:
+            raise ValueError('Zero or below zero values are not allowed')
+        if not isinstance(retry_on, list):
+            raise TypeError('Wrong type')       
+        if not isinstance(connect, int):
+            raise TypeError('Wrong type')                                        
+        if not isinstance(total, int):
+            raise TypeError('Wrong type')        
+        if not isinstance(sock_read, int):
+            raise TypeError('Wrong type')
+        if connect <= 0:
+            raise ValueError('Zero or below zero values are not allowed')
+        if total <= 0:
+            raise ValueError('Zero or below zero values are not allowed')
+        if sock_read <= 0:
+            raise ValueError('Zero or below zero values are not allowed')                                
+        
         self._max_concurrent = max_concurrent
         self._respect_robots = respect_robots
         self._same_domain_only = False
@@ -66,8 +91,6 @@ class AsyncCrawler():
         self._timer_start = 0
         self._rate_limiter = Day_4_Rate_Limiter.RateLimiter(requests_per_second=requests_per_second, per_domain=per_domain, respect_robots=self._respect_robots, min_delay = min_delay, jitter_max = jitter_max)
         self._robot_parser = Day_4_Rate_Limiter.RobotsParser(session=self._session)
-        self._back_off_max_retries = 3
-        self._back_off_retries_counter: dict[str, int] = dict()
         self._num_of_blocked_urls_by_robots = 0
         self._requests_counter = 0
         self._requests_counter_timer = time.perf_counter()
@@ -75,7 +98,14 @@ class AsyncCrawler():
         self._total_delay: float = 0
         self._delay_count: int = 0
         self._per_domain = per_domain
-        self._retry_strategy = Day_5_retry.RetryStrategy(max_retries=3, backoff_factor=2.0, retry_on=[Day_5_retry.TransientError, Day_5_retry.NetworkError])
+        self._back_off_factor = backoff_factor
+        self._max_retries = max_retries
+        self._retry_on = retry_on
+        self._connect = connect
+        self._sock_read = sock_read
+        self._total = total
+        self._retry_strategy = Day_5_retry.RetryStrategy(connect=self._connect, total=self._total, sock_read=self._sock_read,
+                                                          connect=max_retries=self._max_retries, backoff_factor=self._back_off_factor, retry_on=self._retry_on)
 
 
 
@@ -169,7 +199,7 @@ class AsyncCrawler():
 
 
 
-    async def fetch_url(self, url: str) -> str | None:
+    async def fetch_url(self, url: str, timeout: aiohttp.ClientTimeout | None = None) -> str | None:
         if not isinstance(url, str):
             raise TypeError('Wrong type')
         domain = self._robot_parser.get_domain(url=url)
@@ -194,7 +224,7 @@ class AsyncCrawler():
                         self._logger.info('Making HTTPS request %s', url)
                         self._logger.info('Number of active requests are: %s', self._number_of_https_requests)
                         self.requests_rate_counter()
-                        async with self._session.get(url=url) as response:
+                        async with self._session.get(url=url, timeout=timeout) as response:
                             self._logger.info('Making response to %s', url)
                             response.raise_for_status()
                             html = await response.text()
@@ -248,7 +278,7 @@ class AsyncCrawler():
         if not isinstance(url, str):
             raise TypeError('Wrong type')
         
-        html = await retry_strategy.execute_with_retry(crawler.self.fetch_url, url=url)
+        html = await self._retry_strategy.execute_with_retry(self.fetch_url, url)
         #html = await self.fetch_url(url=url)
 
 
@@ -333,27 +363,7 @@ class AsyncCrawler():
             return True
         return False
             
-    async def back_off(self, url, error_status: int):
-        '''1 проверить был ли уже back_off для этого урл
-        2 если нет добавить в словарь прибавить задержку сделать await запустить self.fetch_url
-        3 если был высчитать задержку по счетчику сделать await self.fetch_url
-        4 если счетчик попытко закончился return None'''
-        if error_status not in (429, 500, 502, 503, 504):
-            return None
-        if url not in self._back_off_retries_counter:
-            self._back_off_retries_counter[url] = 1
-            self._logger.info('Making back off number %s  for %s ', self._back_off_retries_counter[url], url)
-            await asyncio.sleep(1)
-            html = await self.fetch_url(url=url)
-            return html
-        if self._back_off_retries_counter[url] == self._back_off_max_retries:
-            return None
-        else:
-            self._logger.info('Making back off number %s  for %s ', self._back_off_retries_counter[url] + 1, url)
-            self._back_off_retries_counter[url] += 1
-            await asyncio.sleep(2 ** (self._back_off_retries_counter[url] - 1))
-            html = await self.fetch_url(url=url)
-            return html
+
 
     def requests_rate_counter(self):
         time_dif = time.perf_counter() - self._requests_counter_timer
