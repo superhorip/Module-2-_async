@@ -114,35 +114,44 @@ class RetryStrategy():
         '''
 
         fetch_url = coro # getting coroutine
-        url = args
+        url = args[0]
         transient: bool = False # If false means network error
         
         
-        for i in range(self._max_retries):
-            if url not in self._back_off_retries_counter[url]:
+        for i in range(self._max_retries + 1):
+            if url not in self._back_off_retries_counter:
                 self._back_off_retries_counter[url] = 1
-            if self._back_off_retries_counter[url] == self._max_retries:
-                return None
             try:
-                request_timout = self.calculate_timout(num_of_retry=i + 1)
-                html = await fetch_url(url = args, timeout = request_timout)
-                self._back_off_retries_counter[url] += 1
+                request_timout = self.calculate_timout(num_of_retry=i)
+                html = await fetch_url(url = url, timeout = request_timout)
                 return html
             except (TransientError, NetworkError, PermanentError) as e:
                 if isinstance(e, PermanentError):
-                    return None
+                    raise
                 if isinstance(e, TransientError):
-                    transient = True
-                    error = e
-                    self._back_off_retries_counter[url] = i + 1
-                    back_off = self.calculate_back_off(transient=transient, error=error, url=url)
-                    await asyncio.sleep(back_off)
+                    if TransientError in self._retry_on:
+                        transient = True
+                        error = e
+                        self._back_off_retries_counter[url] = i + 1
+                        if i != self._max_retries:
+                            back_off = self.calculate_back_off(transient=transient, error=error, url=url)
+                            await asyncio.sleep(back_off)
+                        else:
+                            raise 
+                    else:
+                        raise 
                 if isinstance(e, NetworkError):
-                    transient = False
-                    error = e
-                    self._back_off_retries_counter[url] = i + 1
-                    back_off = self.calculate_back_off(transient=transient, error=error, url=url)
-                    await asyncio.sleep(back_off)
+                    if NetworkError in self._retry_on:
+                        transient = False
+                        error = e
+                        self._back_off_retries_counter[url] = i + 1
+                        if i != self._max_retries:
+                            back_off = self.calculate_back_off(transient=transient, error=error, url=url)
+                            await asyncio.sleep(back_off)
+                        else:
+                            raise
+                    else:
+                        raise 
 
 
             
@@ -150,14 +159,14 @@ class RetryStrategy():
 
 
     def calculate_back_off(self, transient: bool, error: Exception, url: str) -> float:
-        if transient and error.status() in (408, 500, 502, 503, 504):
-            return (2 ** (self._back_off_retries_counter[url] - 1))
-        if transient and error.status() in (429):
-            return (2 ** (self._back_off_retries_counter[url] - 1))*2
-        if transient and error.status() is None:
-            return (2 ** (self._back_off_retries_counter[url] - 1))
+        if transient and error.status in (408, 500, 502, 503, 504):
+            return (self._back_off_factor ** (self._back_off_retries_counter[url] - 1))
+        if transient and error.status == 429:
+            return (self._back_off_factor ** (self._back_off_retries_counter[url] - 1))*2
+        if transient and error.status is None:
+            return (self._back_off_factor ** (self._back_off_retries_counter[url] - 1))
         if not transient:
-            return (2 ** (self._back_off_retries_counter[url] - 1))*0.5 
+            return (self._back_off_factor ** (self._back_off_retries_counter[url] - 1))*0.5 
 
     def calculate_timout(self, num_of_retry: int) -> aiohttp.ClientTimeout:
         connect = self._connect * 2 ** num_of_retry

@@ -277,10 +277,11 @@ class AsyncCrawler():
     async def fetch_and_parse(self, url: str) -> dict | None:
         if not isinstance(url, str):
             raise TypeError('Wrong type')
-        
-        html = await self._retry_strategy.execute_with_retry(self.fetch_url, url)
-        #html = await self.fetch_url(url=url)
+        try:
 
+            html = await self._retry_strategy.execute_with_retry(self.fetch_url, url)
+        except (Day_5_retry.TransientError, Day_5_retry.NetworkError, Day_5_retry.PermanentError) as e:
+            raise
 
         if html is None:
             return None
