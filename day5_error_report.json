@@ -1,0 +1,50 @@
+{
+    "start_urls": [
+        "https://www.python.org/",
+        "https://example.com/",
+        "https://httpbin.org/html",
+        "https://httpbin.org/status/404",
+        "https://httpbin.org/status/503",
+        "https://httpbin.org/status/429",
+        "https://httpbin.org/delay/10",
+        "https://nonexistent-crawler-test.invalid/"
+    ],
+    "processed_urls": [
+        "https://example.com/",
+        "https://httpbin.org/html",
+        "https://www.python.org/"
+    ],
+    "elapsed_seconds": 19.42,
+    "errors_by_url": {
+        "https://httpbin.org/status/404": [],
+        "https://httpbin.org/delay/10": [
+            null,
+            null,
+            null
+        ],
+        "https://httpbin.org/status/429": [
+            429,
+            429,
+            429
+        ],
+        "https://httpbin.org/status/503": [
+            503,
+            503,
+            503
+        ]
+    },
+    "permanent_error_urls": [
+        "https://httpbin.org/status/404"
+    ],
+    "successful_retries": 0,
+    "retry_delays": [
+        1.0,
+        2.0,
+        1.0,
+        2.0,
+        4.0,
+        2.0
+    ],
+    "average_backoff": 2.0,
+    "blocked_by_robots": 1
+}

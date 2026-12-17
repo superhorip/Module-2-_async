@@ -216,10 +216,12 @@ class RateLimiter():
             else:
                 must_time_to_wait_within_domain = None
 
-            if must_time_to_wait_within_domain is None or must_time_to_wait_within_domain == 0:
-                domain_request_per_sec = self._global_request_per_second
-            else:
-                domain_request_per_sec = 1/must_time_to_wait_within_domain
+            domain_request_per_sec = self._global_request_per_second
+
+            if must_time_to_wait_within_domain is not None and must_time_to_wait_within_domain > 0:
+                domain_request_per_sec = min(
+                    self._global_request_per_second,
+                    1 / must_time_to_wait_within_domain)
 
             last_request_time = self._last_domen_request_time[domain]
             current_time = time.perf_counter()

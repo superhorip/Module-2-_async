@@ -76,7 +76,6 @@ class AsyncCrawler():
         self._semaphore = Day_3_Semaphore.SemaphoreManager(max_concurrent=max_concurrent)
         self._global_semaphore = self._semaphore.get_global_semaphore()
         self._user_agent = user_agent        
-        self._session = aiohttp.ClientSession(timeout = aiohttp.ClientTimeout(total=5, connect=5, sock_read=2), headers={"User-Agent": self._user_agent} )
         self._logger = logging.getLogger(f'{__name__}.{self.__class__.__name__} ')
         self._n_workers = 10
         self._parser = parser.HTMLParser(logger=self._logger)
@@ -89,8 +88,6 @@ class AsyncCrawler():
         self._max_pages = 0
         self._number_of_https_requests = 0
         self._timer_start = 0
-        self._rate_limiter = Day_4_Rate_Limiter.RateLimiter(requests_per_second=requests_per_second, per_domain=per_domain, respect_robots=self._respect_robots, min_delay = min_delay, jitter_max = jitter_max)
-        self._robot_parser = Day_4_Rate_Limiter.RobotsParser(session=self._session)
         self._num_of_blocked_urls_by_robots = 0
         self._requests_counter = 0
         self._requests_counter_timer = time.perf_counter()
@@ -105,7 +102,10 @@ class AsyncCrawler():
         self._sock_read = sock_read
         self._total = total
         self._retry_strategy = Day_5_retry.RetryStrategy(connect=self._connect, total=self._total, sock_read=self._sock_read,
-                                                          connect=max_retries=self._max_retries, backoff_factor=self._back_off_factor, retry_on=self._retry_on)
+                                                          max_retries=self._max_retries, backoff_factor=self._back_off_factor, retry_on=self._retry_on)
+        self._session = aiohttp.ClientSession(timeout = aiohttp.ClientTimeout(total=self._total, connect=self._connect, sock_read=self._sock_read), headers={"User-Agent": self._user_agent} )
+        self._rate_limiter = Day_4_Rate_Limiter.RateLimiter(requests_per_second=requests_per_second, per_domain=per_domain, respect_robots=self._respect_robots, min_delay = min_delay, jitter_max = jitter_max)
+        self._robot_parser = Day_4_Rate_Limiter.RobotsParser(session=self._session)
 
 
 

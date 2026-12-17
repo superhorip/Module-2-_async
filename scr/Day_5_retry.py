@@ -6,6 +6,7 @@ import time
 from urllib.robotparser import RobotFileParser as RobotFileParser
 from urllib.parse import urlparse
 import random
+from collections import Counter
 
 class TransientError(Exception):
     def __init__(self, status: int | None = None):
@@ -36,7 +37,7 @@ class ParseError(Exception):
 
 
 class RetryStrategy():
-    def __init__(self,  connect: int, sock_read: int, total: int, max_retries: int , backoff_factor: float , retry_on: list =[TransientError, NetworkError]):
+    def __init__(self,  connect: int, sock_read: int, total: int, max_retries: int = 3 , backoff_factor: float = 2.0 , retry_on: list =[TransientError, NetworkError]):
         if not isinstance(backoff_factor, float):
             raise TypeError('Wrong type')
         if backoff_factor <= 0:
@@ -52,10 +53,18 @@ class RetryStrategy():
         self._sock_read = sock_read
         self._total = total
         self._max_retries = max_retries
+        self._logger = logging.getLogger(f'{__name__}.{self.__class__.__name__} ')
 
         self._retry_on = retry_on
         self._back_off_retries_counter: dict[str, int] = dict()
         self._request_timout = aiohttp.ClientTimeout(connect=connect,  sock_read=sock_read, total=total )
+
+        self._backoff_errors_log: dict[str, list[str]] = dict()
+        self._permamnent_errors_urls: list = list()
+        self._success_repeats_counter: int = 0
+        self._retry_start_time: float = 0
+        self._retry_delay_list: list = list()
+
 
         '''
         -⏰ TransientError — временные ошибки (таймауты, 503, 429)
@@ -96,7 +105,7 @@ class RetryStrategy():
         3. PermanentError — неповторяемые ошибки
         Не повторять запрос
         HTTP-статусы:
-        Правило для остальных HTTP-ошибок: любой статус от 400 до 599, которого нет в списке TransientError, тоже относим сюда и не повторяем.
+        Правило для о стальных HTTP-ошибок: любой статус от 400 до 599, которого нет в списке TransientError, тоже относим сюда и не повторяем.
 
         4. ParseError — ошибки парсинга
         Не повторять запрос
@@ -122,33 +131,54 @@ class RetryStrategy():
             if url not in self._back_off_retries_counter:
                 self._back_off_retries_counter[url] = 1
             try:
+                self._logger.info('Making request for %s , attempt num: %s', url, i+1)
                 request_timout = self.calculate_timout(num_of_retry=i)
                 html = await fetch_url(url = url, timeout = request_timout)
+                if i > 0 and html is not None:
+                    self._success_repeats_counter += 1
+                    self._logger.info('Sucksess for %s , attempt num: %s', url, i+1)
                 return html
             except (TransientError, NetworkError, PermanentError) as e:
+                if self._retry_start_time == 0:
+                    self._retry_start_time = time.perf_counter()
+                if self._retry_delay_list:
+                    average_delay_time = (time.perf_counter() - self._retry_start_time) / len(self._retry_delay_list) 
+                    self._logger.info('Average delay time is %s', average_delay_time)
+                if url not in self._backoff_errors_log:
+                    self._backoff_errors_log[url] = []
                 if isinstance(e, PermanentError):
+                    self._logger.info('Got %s error for %s', e.status, url)
+                    self._permamnent_errors_urls.append(url)
                     raise
                 if isinstance(e, TransientError):
                     if TransientError in self._retry_on:
+                        self._backoff_errors_log[url].append(e.status)
                         transient = True
                         error = e
                         self._back_off_retries_counter[url] = i + 1
                         if i != self._max_retries:
                             back_off = self.calculate_back_off(transient=transient, error=error, url=url)
+                            self._retry_delay_list.append(back_off)
+                            self._logger.info('Got %s error for %s, making backoff for %s seconds', e.status, url, back_off)
                             await asyncio.sleep(back_off)
                         else:
+                            self._logger.info('Maximum attempts for %s stopping making backoff', url)
                             raise 
                     else:
                         raise 
                 if isinstance(e, NetworkError):
                     if NetworkError in self._retry_on:
+                        self._backoff_errors_log[url].append(e.status)
                         transient = False
                         error = e
                         self._back_off_retries_counter[url] = i + 1
                         if i != self._max_retries:
                             back_off = self.calculate_back_off(transient=transient, error=error, url=url)
+                            self._retry_delay_list.append(back_off)
+                            self._logger.info('Got %s error for %s, making backoff for %s seconds', e.status, url, back_off)
                             await asyncio.sleep(back_off)
                         else:
+                            self._logger.info('Maximum attempts for %s stopping making backoff', url)
                             raise
                     else:
                         raise 

@@ -1,0 +1,334 @@
+
+import asyncio
+import logging
+import time
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+)
+
+
+import asyncio
+import json
+import logging
+from collections import Counter
+from pathlib import Path
+from unittest.mock import patch
+
+import Day_1
+import Day_5_retry
+
+from Day_5_retry import (
+    RetryStrategy,
+    TransientError,
+    PermanentError,
+    NetworkError,
+    ParseError,
+)
+
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(message)s"
+)
+
+
+# ============================================================
+# PART 1. AUTOMATED TESTS (MOCKED ERRORS)
+# ============================================================
+
+def make_fake_fetch(responses):
+    calls = []
+
+    async def fake_fetch(url, timeout=None):
+        calls.append(timeout)
+        response = responses[len(calls) - 1]
+
+        # Imitate how AsyncCrawler.fetch_url converts timeouts.
+        if isinstance(response, asyncio.TimeoutError):
+            try:
+                raise response
+            except asyncio.TimeoutError as error:
+                raise TransientError() from error
+
+        if isinstance(response, Exception):
+            raise response
+
+        return response
+
+    return fake_fetch, calls
+
+
+async def test_retry_strategy():
+    print("\n========== PART 1: AUTOMATED TESTS ==========")
+
+    strategy = RetryStrategy(
+        connect=1,
+        sock_read=1,
+        total=3,
+        max_retries=3,
+        backoff_factor=2.0,
+        retry_on=[TransientError, NetworkError],
+    )
+
+    delays = []
+
+    async def fake_sleep(seconds):
+        delays.append(seconds)
+
+    # Backoff is recorded but not actually waited for.
+    with patch.object(
+        Day_5_retry.asyncio,
+        "sleep",
+        new=fake_sleep,
+    ):
+
+        # TEST 1: Timeout -> success
+        fetch, calls = make_fake_fetch([
+            asyncio.TimeoutError(),
+            "<html>OK</html>",
+        ])
+
+        result = await strategy.execute_with_retry(
+            fetch, "mock://timeout"
+        )
+
+        assert result == "<html>OK</html>"
+        assert len(calls) == 2
+        assert delays == [1.0]
+        print("PASS: Timeout -> retry -> success")
+
+        # TEST 2: HTTP 503 -> success
+        fetch, calls = make_fake_fetch([
+            TransientError(503),
+            TransientError(503),
+            "<html>OK</html>",
+        ])
+
+        result = await strategy.execute_with_retry(
+            fetch, "mock://503"
+        )
+
+        assert result == "<html>OK</html>"
+        assert len(calls) == 3
+        assert delays[-2:] == [1.0, 2.0]
+
+        # Verify increasing request timeouts.
+        assert [t.total for t in calls] == [3, 6, 12]
+
+        print("PASS: 503 -> retries -> success")
+        print("PASS: Increasing timeouts")
+
+        # TEST 3: HTTP 404 -> no retry
+        fetch, calls = make_fake_fetch([
+            PermanentError(404),
+        ])
+
+        delay_count_before = len(delays)
+
+        try:
+            await strategy.execute_with_retry(
+                fetch, "mock://404"
+            )
+        except PermanentError as error:
+            assert error.status == 404
+        else:
+            raise AssertionError("Expected PermanentError")
+
+        assert len(calls) == 1
+        assert len(delays) == delay_count_before
+        print("PASS: 404 -> no retries")
+
+        # TEST 4: Exponential backoff
+        fetch, calls = make_fake_fetch([
+            TransientError(503),
+            TransientError(503),
+            TransientError(503),
+            "<html>OK</html>",
+        ])
+
+        result = await strategy.execute_with_retry(
+            fetch, "mock://exponential"
+        )
+
+        assert result == "<html>OK</html>"
+        assert len(calls) == 4
+        assert delays[-3:] == [1.0, 2.0, 4.0]
+
+        print("PASS: Exponential backoff 1 -> 2 -> 4")
+
+        # TEST 5: HTTP 429 -> increased delay
+        fetch, calls = make_fake_fetch([
+            TransientError(429),
+            "<html>OK</html>",
+        ])
+
+        result = await strategy.execute_with_retry(
+            fetch, "mock://429"
+        )
+
+        assert result == "<html>OK</html>"
+        assert len(calls) == 2
+        assert delays[-1] == 2.0
+
+        print("PASS: 429 -> increased backoff")
+
+        # TEST 6: NetworkError -> success
+        fetch, calls = make_fake_fetch([
+            NetworkError(),
+            "<html>OK</html>",
+        ])
+
+        result = await strategy.execute_with_retry(
+            fetch, "mock://network"
+        )
+
+        assert result == "<html>OK</html>"
+        assert len(calls) == 2
+        assert delays[-1] == 0.5
+
+        print("PASS: NetworkError -> retry -> success")
+
+        # TEST 7: Exhausted retries
+        fetch, calls = make_fake_fetch([
+            TransientError(503),
+            TransientError(503),
+            TransientError(503),
+            TransientError(503),
+        ])
+
+        try:
+            await strategy.execute_with_retry(
+                fetch, "mock://exhausted"
+            )
+        except TransientError as error:
+            assert error.status == 503
+        else:
+            raise AssertionError("Expected TransientError")
+
+        assert len(calls) == 4
+        assert delays[-3:] == [1.0, 2.0, 4.0]
+
+        print("PASS: Maximum retries respected")
+
+        # TEST 8: Statistics
+        assert strategy._success_repeats_counter == 5
+        assert strategy._permamnent_errors_urls == [
+            "mock://404"
+        ]
+        assert strategy._backoff_errors_log[
+            "mock://503"
+        ] == [503, 503]
+        assert strategy._backoff_errors_log[
+            "mock://timeout"
+        ] == [None]
+        assert strategy._retry_delay_list == delays
+
+        average = sum(delays) / len(delays)
+
+        print("PASS: Statistics")
+        print("Successful retries:", strategy._success_repeats_counter)
+        print("Average planned backoff:", round(average, 2), "sec")
+
+    print("\nALL 8 TESTS PASSED")
+
+
+# ============================================================
+# PART 2. REAL INTERNET CRAWLING
+# ============================================================
+
+
+
+async def test_real_crawler():
+    print("\n========== REAL INTERNET CRAWLING ==========")
+
+    urls = [
+        "https://www.python.org/",
+        "https://example.com/",
+        "https://httpbin.org/html",
+        "https://httpbin.org/status/404",
+        "https://httpbin.org/status/503",
+        "https://httpbin.org/status/429",
+        "https://httpbin.org/delay/10",
+        "https://nonexistent-crawler-test.invalid/",
+    ]
+
+    crawler = Day_1.AsyncCrawler(
+        max_concurrent=5,
+        max_depth=0,
+        max_retries=2,
+        backoff_factor=2.0,
+        requests_per_second=2.0,
+        per_domain=True,
+        respect_robots=True,
+        user_agent="MyBot/1.0",
+        min_delay=0.5,
+        jitter_max=0.5,
+        connect=2,
+        sock_read=2,
+        total=3,
+    )
+
+    try:
+        start = time.perf_counter()
+
+        results = await crawler.crawl(
+            start_urls=urls,
+            max_pages=len(urls),
+            same_domain_only=False,
+        )
+
+        elapsed = time.perf_counter() - start
+
+        retry = crawler._retry_strategy
+
+        average_backoff = (
+            sum(retry._retry_delay_list) / len(retry._retry_delay_list)
+            if retry._retry_delay_list else 0.0
+        )
+
+        print("\n========== CRAWLER STATISTICS ==========")
+
+        print("Processed pages:", len(results))
+        print("Elapsed time:", round(elapsed, 2), "sec")
+        print("Successful retries:", retry._success_repeats_counter)
+        print("Errors by URL:", retry._backoff_errors_log)
+        print("Permanent error URLs:", retry._permamnent_errors_urls)
+        print("Retry delays:", retry._retry_delay_list)
+        print("Average backoff:", round(average_backoff, 2), "sec")
+        print("Blocked by robots:", crawler._num_of_blocked_urls_by_robots)
+
+        report = {
+            "start_urls": urls,
+            "processed_urls": list(results.keys()),
+            "elapsed_seconds": round(elapsed, 2),
+            "errors_by_url": retry._backoff_errors_log,
+            "permanent_error_urls": retry._permamnent_errors_urls,
+            "successful_retries": retry._success_repeats_counter,
+            "retry_delays": retry._retry_delay_list,
+            "average_backoff": round(average_backoff, 2),
+            "blocked_by_robots": crawler._num_of_blocked_urls_by_robots,
+        }
+
+        with open("day5_error_report.json", "w", encoding="utf-8") as file:
+            json.dump(report, file, indent=4, ensure_ascii=False)
+
+        print("\nError report saved: day5_error_report.json")
+
+    finally:
+        await crawler.close()
+
+
+
+# ============================================================
+# MAIN: FIRST MOCK TESTS, THEN REAL CRAWLING
+# ============================================================
+
+async def main():
+    await test_retry_strategy()
+    await test_real_crawler()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

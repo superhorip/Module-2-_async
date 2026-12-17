@@ -1,4 +1,19 @@
 {
+    "https://example.com/": {
+        "url": "https://example.com/",
+        "title": "Example Domain",
+        "text": "Example Domain This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.",
+        "links": [],
+        "images": [],
+        "heading": [],
+        "tables": [],
+        "lists": [],
+        "metadata": {
+            "title": "Example Domain",
+            "description": null,
+            "keywords": null
+        }
+    },
     "https://httpbin.org/html": {
         "url": "https://httpbin.org/html",
         "title": null,
@@ -17,6 +32,725 @@
             "title": null,
             "description": null,
             "keywords": null
+        }
+    },
+    "https://www.python.org/": {
+        "url": "https://www.python.org/",
+        "title": "Welcome to Python.org",
+        "text": "Welcome to Python.org Notice: This page displays a fallback because interactive scripts did not run. Possible causes include disabled JavaScript or failure to load scripts or stylesheets. Skip to content \u25bc Close Python PSF Docs PyPI Jobs Community \u25b2 The Python Network Donate \u2261 Menu Search This Site GO A A Smaller Larger Reset Socialize LinkedIn Mastodon Chat on IRC Twitter About Applications Quotes Getting Started Help Downloads All releases Source code Windows macOS Android iOS Other Platforms License Alternative Implementations Documentation Docs Audio/Visual Talks Beginner's Guide FAQ Non-English Docs PEP Index Python Books Python Essays Community Diversity Mailing Lists IRC Forums PSF Annual Impact Report Python Conferences Special Interest Groups Python Logo Python Wiki Code of Conduct Community Awards Get Involved Shared Stories Success Stories Arts Business Education Engineering Government Scientific Software Development News Python News PSF Newsletter PSF News PyCon US News Python Insider News from the Community Events Python Events User Group Events Python Events Archive User Group Events Archive Submit an Event >_ Launch Interactive Shell # Write Fibonacci series up to n >>> def fib ( n ): ... a , b = 0 , 1 ... while a < n : ... print ( a , end = ' ' ) ... a , b = b , a + b ... print () ... >>> fib ( 1000 ) 0 1 1 2 3 5 8 13 21 34 55 89 144 233 377 610 987 Functions Defined The core of extensible programming is defining functions.\nPython allows mandatory and optional arguments, keyword arguments,\nand even arbitrary argument lists. More about defining functions # For loop on a list >>> numbers = [ 2 , 4 , 6 , 8 ] >>> product = 1 >>> for number in numbers : ... product = product * number ... >>> print ( 'The product is:' , product ) The product is: 384 All the Flow You\u2019d Expect Python knows the usual control flow statements that other\nlanguages speak \u2014 if , for , while and range \u2014 with some of\nits own twists, of course. More control flow tools # List comprehensions >>> fruits = [ 'Banana' , 'Apple' , 'Lime' ] >>> loud_fruits = [ fruit . upper () for fruit in fruits ] >>> print ( loud_fruits ) ['BANANA', 'APPLE', 'LIME'] # List and the enumerate function >>> list ( enumerate ( fruits )) [(0, 'Banana'), (1, 'Apple'), (2, 'Lime')] Compound Data Types Lists (known as arrays in other languages) are one of the\ncompound data types that Python understands. Lists can be indexed,\nsliced and manipulated with other built-in functions. More about lists # Simple arithmetic >>> 1 / 2 0.5 >>> 2 ** 3 8 >>> 17 / 3 # true division returns a float 5.666666666666667 >>> 17 // 3 # floor division 5 Intuitive Interpretation Calculations are simple with Python, and expression syntax is\nstraightforward: the operators + , - , * and / work as expected; parentheses () can be used for grouping. More about simple math functions . # Simple output (with Unicode) >>> print ( \"Hello, I'm Python!\" ) Hello, I'm Python! # Input, assignment >>> name = input ( 'What is your name? \\n ' ) >>> print ( f 'Hi, { name } .' ) What is your name? Python Hi, Python. Quick & Easy to Learn Experienced programmers in any other language can pick up Python very\nquickly, and beginners find the clean syntax and indentation structure\neasy to learn. Whet your appetite with our Python overview. Python is a programming language that lets you work quickly and integrate systems more effectively. Learn More \ud83d\udc0d\u26a1Support Python for everyone by grabbing a 30% discount on PyCharm-  ALL proceeds go to the Python Software Foundation! GET 30% OFF PYCHARM Get Started Whether you're new to programming or an experienced developer, it's easy to learn and use Python. Start with our Beginner\u2019s Guide Download Python source code and installers are available for download for all versions! Latest: Python 3.15.3 Docs Documentation for Python's standard library, along with tutorials and guides, are available online. docs.python.org Jobs Looking for work or have a Python related position that you're trying to hire for? Our relaunched community-run job board is the place to go. jobs.python.org Latest News More news 2026- 12-15 Python 3.16.0 alpha 3 is now available 2026- 12-14 Stable ABI for Free-Threaded Builds 2026- 12-08 Python 3.15.3 and 3.14.11 are out 2026- 12-01 PSF Grants Program Funding Round: May 1 - September 30, 2027 2026- 12-01 Python is for Everyone: Grab PyCharm Pro for 30% off! Upcoming Events More 2026- 12-19 SciPy India 2026 2027- 01-14 Python Leiden User Group 2027- 01-16 Django Girls Quelimane 2027- 01-22 PyCon CI 2027 2027- 02-12 PyLadies Rivers In-Person Python Workshop Success Stories More Python and its broad variety of libraries are very well suited to develop customized machine learning tools which tackle the complex challenges posed by financial time series. Python for Financial Machine Learning at Union Investment by Dr. Christian Mandery and Nikolas Gerlich Use Python for\u2026 More Web Development : Django , Pyramid , Bottle , Tornado , Flask , Litestar , FastAPI GUI Development : tkInter , PyGObject , PyQt , PySide , Kivy , wxPython , DearPyGui AI and Machine Learning : PyTorch , TensorFlow , scikit-learn , Transformers , Anthropic , LangChain Scientific and Numeric : SciPy , Pandas , IPython Software Development : Buildbot , Trac , Roundup System Administration : Ansible , Salt , OpenStack , xonsh >>> Python Software Foundation The mission of the Python Software Foundation is to promote, protect, and advance the Python programming language, and to support and facilitate the growth of a diverse and international community of Python programmers. Learn more Become a Member Donate to the PSF \u25b2 Back to Top About Applications Quotes Getting Started Help Downloads All releases Source code Windows macOS Android iOS Other Platforms License Alternative Implementations Documentation Docs Audio/Visual Talks Beginner's Guide FAQ Non-English Docs PEP Index Python Books Python Essays Community Diversity Mailing Lists IRC Forums PSF Annual Impact Report Python Conferences Special Interest Groups Python Logo Python Wiki Code of Conduct Community Awards Get Involved Shared Stories Success Stories Arts Business Education Engineering Government Scientific Software Development News Python News PSF Newsletter PSF News PyCon US News Python Insider News from the Community Events Python Events User Group Events Python Events Archive User Group Events Archive Submit an Event Contributing Developer's Guide Issue Tracker python-dev list Core Mentorship Report a Security Issue \u25b2 Back to Top Help & General Contact Diversity Initiatives Submit Website Bug Status Copyright \u00a92001-2026. Python Software Foundation Legal Statements Privacy Notice",
+        "links": [
+            "https://www.python.org/",
+            "https://www.python.org/",
+            "https://www.python.org/",
+            "https://www.python.org/psf/",
+            "https://docs.python.org",
+            "https://pypi.org/",
+            "https://www.python.org/jobs/",
+            "https://www.python.org/community/",
+            "https://www.python.org/",
+            "https://www.python.org/",
+            "https://donate.python.org/",
+            "https://www.python.org/",
+            "https://www.python.org/",
+            "https://www.python.org/",
+            "https://www.linkedin.com/company/python-software-foundation/",
+            "https://fosstodon.org/@ThePSF",
+            "https://www.python.org/community/irc/",
+            "https://twitter.com/ThePSF",
+            "https://www.python.org/about/",
+            "https://www.python.org/about/apps/",
+            "https://www.python.org/about/quotes/",
+            "https://www.python.org/about/gettingstarted/",
+            "https://www.python.org/about/help/",
+            "https://www.python.org/downloads/",
+            "https://www.python.org/downloads/",
+            "https://www.python.org/downloads/source/",
+            "https://www.python.org/downloads/windows/",
+            "https://www.python.org/downloads/macos/",
+            "https://www.python.org/downloads/android/",
+            "https://www.python.org/downloads/ios/",
+            "https://www.python.org/download/other/",
+            "https://docs.python.org/3/license.html",
+            "https://www.python.org/download/alternatives",
+            "https://www.python.org/doc/",
+            "https://www.python.org/doc/",
+            "https://www.python.org/doc/av",
+            "https://wiki.python.org/python/getting-started/BeginnersGuide.html",
+            "https://docs.python.org/3/faq/",
+            "https://translations.python.org/",
+            "https://peps.python.org",
+            "https://wiki.python.org/moin/PythonBooks",
+            "https://www.python.org/doc/essays/",
+            "https://www.python.org/community/",
+            "https://www.python.org/community/diversity/",
+            "https://www.python.org/community/lists/",
+            "https://www.python.org/community/irc/",
+            "https://www.python.org/community/forums/",
+            "https://www.python.org/psf/annual-report/2024/",
+            "https://www.python.org/community/workshops/",
+            "https://www.python.org/community/sigs/",
+            "https://www.python.org/community/logos/",
+            "https://wiki.python.org/moin/",
+            "https://www.python.org/psf/conduct/",
+            "https://www.python.org/community/awards",
+            "https://www.python.org/psf/get-involved/",
+            "https://www.python.org/psf/community-stories/",
+            "https://www.python.org/success-stories/",
+            "https://www.python.org/success-stories/category/arts/",
+            "https://www.python.org/success-stories/category/business/",
+            "https://www.python.org/success-stories/category/education/",
+            "https://www.python.org/success-stories/category/engineering/",
+            "https://www.python.org/success-stories/category/government/",
+            "https://www.python.org/success-stories/category/scientific/",
+            "https://www.python.org/success-stories/category/software-development/",
+            "https://www.python.org/blogs/",
+            "https://www.python.org/blogs/",
+            "https://www.python.org/psf/newsletter/",
+            "https://pyfound.blogspot.com",
+            "https://pycon.blogspot.com/",
+            "https://blog.python.org",
+            "https://planetpython.org/",
+            "https://www.python.org/events/",
+            "https://www.python.org/events/python-events/",
+            "https://www.python.org/events/python-user-group/",
+            "https://www.python.org/events/python-events/past/",
+            "https://www.python.org/events/python-user-group/past/",
+            "https://wiki.python.org/moin/PythonEventsCalendar",
+            "https://www.python.org/shell/",
+            "https://docs.python.org/3/tutorial/controlflow.html",
+            "https://docs.python.org/3/tutorial/controlflow.html",
+            "https://docs.python.org/3/tutorial/introduction.html",
+            "https://docs.python.org/3/tutorial/introduction.html",
+            "https://docs.python.org/3/tutorial/",
+            "https://www.python.org/doc/",
+            "https://jb.gg/ln1xxm",
+            "https://www.python.org/about/gettingstarted/",
+            "https://www.python.org/downloads/release/python-3153/",
+            "https://docs.python.org",
+            "https://jobs.python.org",
+            "https://www.python.org/blogs/",
+            "https://blog.python.org/2026/12/python-3160-alpha-3-is-now-available/",
+            "https://blog.python.org/2026/12/abi3t/",
+            "https://blog.python.org/2026/12/python-3153-31411/",
+            "https://pyfound.blogspot.com/2026/12/psf-grants-program-funding-round-2027-1.html",
+            "https://pyfound.blogspot.com/2026/12/python-is-for-everyone-grab-pycharm-pro.html",
+            "https://www.python.org/events/calendars/",
+            "https://www.python.org/events/python-events/2200/",
+            "https://www.python.org/events/python-user-group/2267/",
+            "https://www.python.org/events/python-user-group/2269/",
+            "https://www.python.org/events/python-events/2252/",
+            "https://www.python.org/events/python-user-group/2213/",
+            "https://www.python.org/success-stories/",
+            "https://www.python.org/success-stories/python-for-financial-machine-learning-at-union-investment/",
+            "https://www.python.org/success-stories/python-for-financial-machine-learning-at-union-investment/",
+            "https://www.python.org/about/apps",
+            "https://www.djangoproject.com/",
+            "https://trypyramid.com/",
+            "https://bottlepy.org",
+            "https://www.tornadoweb.org/",
+            "https://flask.palletsprojects.com/",
+            "https://litestar.dev/",
+            "https://fastapi.tiangolo.com/",
+            "https://en.wikipedia.org/wiki/Tkinter",
+            "https://pygobject.gnome.org/",
+            "https://riverbankcomputing.com/software/pyqt/intro",
+            "https://wiki.qt.io/Qt_for_Python",
+            "https://kivy.org/",
+            "https://www.wxpython.org/",
+            "https://dearpygui.readthedocs.io/en/latest/",
+            "https://pytorch.org/",
+            "https://www.tensorflow.org/",
+            "https://scikit-learn.org/",
+            "https://huggingface.co/docs/transformers/",
+            "https://docs.anthropic.com/",
+            "https://langchain.com/",
+            "https://scipy.org/",
+            "https://pandas.pydata.org/",
+            "https://ipython.org/",
+            "https://buildbot.net/",
+            "https://trac.edgewall.org/",
+            "https://www.roundup-tracker.org/",
+            "https://docs.ansible.com/",
+            "https://saltproject.io/",
+            "https://www.openstack.org/",
+            "https://xon.sh/",
+            "https://www.python.org/psf/",
+            "https://www.python.org/psf/",
+            "https://www.python.org/psf/membership/",
+            "https://www.python.org/psf/donations/",
+            "https://www.python.org/",
+            "https://www.python.org/about/",
+            "https://www.python.org/about/apps/",
+            "https://www.python.org/about/quotes/",
+            "https://www.python.org/about/gettingstarted/",
+            "https://www.python.org/about/help/",
+            "https://www.python.org/downloads/",
+            "https://www.python.org/downloads/",
+            "https://www.python.org/downloads/source/",
+            "https://www.python.org/downloads/windows/",
+            "https://www.python.org/downloads/macos/",
+            "https://www.python.org/downloads/android/",
+            "https://www.python.org/downloads/ios/",
+            "https://www.python.org/download/other/",
+            "https://docs.python.org/3/license.html",
+            "https://www.python.org/download/alternatives",
+            "https://www.python.org/doc/",
+            "https://www.python.org/doc/",
+            "https://www.python.org/doc/av",
+            "https://wiki.python.org/python/getting-started/BeginnersGuide.html",
+            "https://docs.python.org/3/faq/",
+            "https://translations.python.org/",
+            "https://peps.python.org",
+            "https://wiki.python.org/moin/PythonBooks",
+            "https://www.python.org/doc/essays/",
+            "https://www.python.org/community/",
+            "https://www.python.org/community/diversity/",
+            "https://www.python.org/community/lists/",
+            "https://www.python.org/community/irc/",
+            "https://www.python.org/community/forums/",
+            "https://www.python.org/psf/annual-report/2024/",
+            "https://www.python.org/community/workshops/",
+            "https://www.python.org/community/sigs/",
+            "https://www.python.org/community/logos/",
+            "https://wiki.python.org/moin/",
+            "https://www.python.org/psf/conduct/",
+            "https://www.python.org/community/awards",
+            "https://www.python.org/psf/get-involved/",
+            "https://www.python.org/psf/community-stories/",
+            "https://www.python.org/success-stories/",
+            "https://www.python.org/success-stories/category/arts/",
+            "https://www.python.org/success-stories/category/business/",
+            "https://www.python.org/success-stories/category/education/",
+            "https://www.python.org/success-stories/category/engineering/",
+            "https://www.python.org/success-stories/category/government/",
+            "https://www.python.org/success-stories/category/scientific/",
+            "https://www.python.org/success-stories/category/software-development/",
+            "https://www.python.org/blogs/",
+            "https://www.python.org/blogs/",
+            "https://www.python.org/psf/newsletter/",
+            "https://pyfound.blogspot.com",
+            "https://pycon.blogspot.com/",
+            "https://blog.python.org",
+            "https://planetpython.org/",
+            "https://www.python.org/events/",
+            "https://www.python.org/events/python-events/",
+            "https://www.python.org/events/python-user-group/",
+            "https://www.python.org/events/python-events/past/",
+            "https://www.python.org/events/python-user-group/past/",
+            "https://wiki.python.org/moin/PythonEventsCalendar",
+            "https://www.python.org/dev/",
+            "https://devguide.python.org/",
+            "https://github.com/python/cpython/issues",
+            "https://mail.python.org/mailman/listinfo/python-dev",
+            "https://www.python.org/dev/core-mentorship/",
+            "https://www.python.org/dev/security/",
+            "https://www.python.org/",
+            "https://www.python.org/about/help/",
+            "https://www.python.org/community/diversity/",
+            "https://github.com/python/pythondotorg/issues",
+            "https://status.python.org/",
+            "https://www.python.org/psf-landing/",
+            "https://www.python.org/about/legal/",
+            "https://policies.python.org/python.org/Privacy-Notice/"
+        ],
+        "images": [
+            {
+                "src": "https://www.python.org/static/img/python-logo.png",
+                "alt": "python\u2122"
+            }
+        ],
+        "heading": [
+            {
+                "level": "h1",
+                "text": "Functions Defined"
+            },
+            {
+                "level": "h1",
+                "text": "All the Flow You\u2019d Expect"
+            },
+            {
+                "level": "h1",
+                "text": "Compound Data Types"
+            },
+            {
+                "level": "h1",
+                "text": "Intuitive Interpretation"
+            },
+            {
+                "level": "h1",
+                "text": "Quick & Easy to Learn"
+            },
+            {
+                "level": "h2",
+                "text": "Get Started"
+            },
+            {
+                "level": "h2",
+                "text": "Download"
+            },
+            {
+                "level": "h2",
+                "text": "Docs"
+            },
+            {
+                "level": "h2",
+                "text": "Jobs"
+            },
+            {
+                "level": "h2",
+                "text": "Latest News"
+            },
+            {
+                "level": "h2",
+                "text": "Upcoming Events"
+            },
+            {
+                "level": "h2",
+                "text": "Success Stories"
+            },
+            {
+                "level": "h2",
+                "text": "Use Python for\u2026"
+            },
+            {
+                "level": "h2",
+                "text": ">>>Python Software Foundation"
+            }
+        ],
+        "tables": [
+            [
+                [
+                    "Python for Financial Machine Learning at Union Investmentby Dr. Christian Mandery and Nikolas Gerlich"
+                ]
+            ]
+        ],
+        "lists": [
+            {
+                "type": "ul",
+                "items": [
+                    "Python",
+                    "PSF",
+                    "Docs",
+                    "PyPI",
+                    "Jobs",
+                    "Community"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "AASmallerLargerReset",
+                    "Smaller",
+                    "Larger",
+                    "Reset"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "Smaller",
+                    "Larger",
+                    "Reset"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "SocializeLinkedInMastodonChat on IRCTwitter",
+                    "LinkedIn",
+                    "Mastodon",
+                    "Chat on IRC",
+                    "Twitter"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "LinkedIn",
+                    "Mastodon",
+                    "Chat on IRC",
+                    "Twitter"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "AboutApplicationsQuotesGetting StartedHelp",
+                    "Applications",
+                    "Quotes",
+                    "Getting Started",
+                    "Help",
+                    "DownloadsAll releasesSource codeWindowsmacOSAndroidiOSOther PlatformsLicenseAlternative Implementations",
+                    "All releases",
+                    "Source code",
+                    "Windows",
+                    "macOS",
+                    "Android",
+                    "iOS",
+                    "Other Platforms",
+                    "License",
+                    "Alternative Implementations",
+                    "DocumentationDocsAudio/Visual TalksBeginner's GuideFAQNon-English DocsPEP IndexPython BooksPython Essays",
+                    "Docs",
+                    "Audio/Visual Talks",
+                    "Beginner's Guide",
+                    "FAQ",
+                    "Non-English Docs",
+                    "PEP Index",
+                    "Python Books",
+                    "Python Essays",
+                    "CommunityDiversityMailing ListsIRCForumsPSF Annual Impact ReportPython ConferencesSpecial Interest GroupsPython LogoPython WikiCode of ConductCommunity AwardsGet InvolvedShared Stories",
+                    "Diversity",
+                    "Mailing Lists",
+                    "IRC",
+                    "Forums",
+                    "PSF Annual Impact Report",
+                    "Python Conferences",
+                    "Special Interest Groups",
+                    "Python Logo",
+                    "Python Wiki",
+                    "Code of Conduct",
+                    "Community Awards",
+                    "Get Involved",
+                    "Shared Stories",
+                    "Success StoriesArtsBusinessEducationEngineeringGovernmentScientificSoftware Development",
+                    "Arts",
+                    "Business",
+                    "Education",
+                    "Engineering",
+                    "Government",
+                    "Scientific",
+                    "Software Development",
+                    "NewsPython NewsPSF NewsletterPSF NewsPyCon US NewsPython InsiderNews from the Community",
+                    "Python News",
+                    "PSF Newsletter",
+                    "PSF News",
+                    "PyCon US News",
+                    "Python Insider",
+                    "News from the Community",
+                    "EventsPython EventsUser Group EventsPython Events ArchiveUser Group Events ArchiveSubmit an Event",
+                    "Python Events",
+                    "User Group Events",
+                    "Python Events Archive",
+                    "User Group Events Archive",
+                    "Submit an Event"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "Applications",
+                    "Quotes",
+                    "Getting Started",
+                    "Help"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "All releases",
+                    "Source code",
+                    "Windows",
+                    "macOS",
+                    "Android",
+                    "iOS",
+                    "Other Platforms",
+                    "License",
+                    "Alternative Implementations"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "Docs",
+                    "Audio/Visual Talks",
+                    "Beginner's Guide",
+                    "FAQ",
+                    "Non-English Docs",
+                    "PEP Index",
+                    "Python Books",
+                    "Python Essays"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "Diversity",
+                    "Mailing Lists",
+                    "IRC",
+                    "Forums",
+                    "PSF Annual Impact Report",
+                    "Python Conferences",
+                    "Special Interest Groups",
+                    "Python Logo",
+                    "Python Wiki",
+                    "Code of Conduct",
+                    "Community Awards",
+                    "Get Involved",
+                    "Shared Stories"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "Arts",
+                    "Business",
+                    "Education",
+                    "Engineering",
+                    "Government",
+                    "Scientific",
+                    "Software Development"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "Python News",
+                    "PSF Newsletter",
+                    "PSF News",
+                    "PyCon US News",
+                    "Python Insider",
+                    "News from the Community"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "Python Events",
+                    "User Group Events",
+                    "Python Events Archive",
+                    "User Group Events Archive",
+                    "Submit an Event"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    ">_Launch Interactive Shell"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "# Write Fibonacci series up to n>>>deffib(n):...a,b=0,1...whilea<n:...print(a,end=' ')...a,b=b,a+b...print()...>>>fib(1000)0 1 1 2 3 5 8 13 21 34 55 89 144 233 377 610 987Functions DefinedThe core of extensible programming is defining functions.\nPython allows mandatory and optional arguments, keyword arguments,\nand even arbitrary argument lists.More about defining functions",
+                    "# For loop on a list>>>numbers=[2,4,6,8]>>>product=1>>>fornumberinnumbers:...product=product*number...>>>print('The product is:',product)The product is: 384All the Flow You\u2019d ExpectPython knows the usual control flow statements that other\nlanguages speak \u2014if,for,whileandrange\u2014 with some of\nits own twists, of course.More control flow tools",
+                    "# List comprehensions>>>fruits=['Banana','Apple','Lime']>>>loud_fruits=[fruit.upper()forfruitinfruits]>>>print(loud_fruits)['BANANA', 'APPLE', 'LIME']# List and the enumerate function>>>list(enumerate(fruits))[(0, 'Banana'), (1, 'Apple'), (2, 'Lime')]Compound Data TypesLists (known as arrays in other languages) are one of the\ncompound data types that Python understands. Lists can be indexed,\nsliced and manipulated with other built-in functions.More about lists",
+                    "# Simple arithmetic>>>1/20.5>>>2**38>>>17/3# true division returns a float5.666666666666667>>>17//3# floor division5Intuitive InterpretationCalculations are simple with Python, and expression syntax is\nstraightforward: the operators+,-,*and/work as expected; parentheses()can be used for grouping.More about simple math functions.",
+                    "# Simple output (with Unicode)>>>print(\"Hello, I'm Python!\")Hello, I'm Python!# Input, assignment>>>name=input('What is your name?\\n')>>>print(f'Hi,{name}.')What is your name?PythonHi, Python.Quick & Easy to LearnExperienced programmers in any other language can pick up Python very\nquickly, and beginners find the clean syntax and indentation structure\neasy to learn.Whet your appetitewith our Python overview."
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "2026-12-15Python 3.16.0 alpha 3 is now available",
+                    "2026-12-14Stable ABI for Free-Threaded Builds",
+                    "2026-12-08Python 3.15.3 and 3.14.11 are out",
+                    "2026-12-01PSF Grants Program Funding Round: May 1 - September 30, 2027",
+                    "2026-12-01Python is for Everyone: Grab PyCharm Pro for 30% off!"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "2026-12-19SciPy India 2026",
+                    "2027-01-14Python Leiden User Group",
+                    "2027-01-16Django Girls Quelimane",
+                    "2027-01-22PyCon CI 2027",
+                    "2027-02-12PyLadies Rivers In-Person Python Workshop"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "Web Development:Django,Pyramid,Bottle,Tornado,Flask,Litestar,FastAPI",
+                    "GUI Development:tkInter,PyGObject,PyQt,PySide,Kivy,wxPython,DearPyGui",
+                    "AI and Machine Learning:PyTorch,TensorFlow,scikit-learn,Transformers,Anthropic,LangChain",
+                    "Scientific and Numeric:SciPy,Pandas,IPython",
+                    "Software Development:Buildbot,Trac,Roundup",
+                    "System Administration:Ansible,Salt,OpenStack,xonsh"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "AboutApplicationsQuotesGetting StartedHelp",
+                    "Applications",
+                    "Quotes",
+                    "Getting Started",
+                    "Help",
+                    "DownloadsAll releasesSource codeWindowsmacOSAndroidiOSOther PlatformsLicenseAlternative Implementations",
+                    "All releases",
+                    "Source code",
+                    "Windows",
+                    "macOS",
+                    "Android",
+                    "iOS",
+                    "Other Platforms",
+                    "License",
+                    "Alternative Implementations",
+                    "DocumentationDocsAudio/Visual TalksBeginner's GuideFAQNon-English DocsPEP IndexPython BooksPython Essays",
+                    "Docs",
+                    "Audio/Visual Talks",
+                    "Beginner's Guide",
+                    "FAQ",
+                    "Non-English Docs",
+                    "PEP Index",
+                    "Python Books",
+                    "Python Essays",
+                    "CommunityDiversityMailing ListsIRCForumsPSF Annual Impact ReportPython ConferencesSpecial Interest GroupsPython LogoPython WikiCode of ConductCommunity AwardsGet InvolvedShared Stories",
+                    "Diversity",
+                    "Mailing Lists",
+                    "IRC",
+                    "Forums",
+                    "PSF Annual Impact Report",
+                    "Python Conferences",
+                    "Special Interest Groups",
+                    "Python Logo",
+                    "Python Wiki",
+                    "Code of Conduct",
+                    "Community Awards",
+                    "Get Involved",
+                    "Shared Stories",
+                    "Success StoriesArtsBusinessEducationEngineeringGovernmentScientificSoftware Development",
+                    "Arts",
+                    "Business",
+                    "Education",
+                    "Engineering",
+                    "Government",
+                    "Scientific",
+                    "Software Development",
+                    "NewsPython NewsPSF NewsletterPSF NewsPyCon US NewsPython InsiderNews from the Community",
+                    "Python News",
+                    "PSF Newsletter",
+                    "PSF News",
+                    "PyCon US News",
+                    "Python Insider",
+                    "News from the Community",
+                    "EventsPython EventsUser Group EventsPython Events ArchiveUser Group Events ArchiveSubmit an Event",
+                    "Python Events",
+                    "User Group Events",
+                    "Python Events Archive",
+                    "User Group Events Archive",
+                    "Submit an Event",
+                    "ContributingDeveloper's GuideIssue Trackerpython-dev listCore MentorshipReport a Security Issue",
+                    "Developer's Guide",
+                    "Issue Tracker",
+                    "python-dev list",
+                    "Core Mentorship",
+                    "Report a Security Issue"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "Applications",
+                    "Quotes",
+                    "Getting Started",
+                    "Help"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "All releases",
+                    "Source code",
+                    "Windows",
+                    "macOS",
+                    "Android",
+                    "iOS",
+                    "Other Platforms",
+                    "License",
+                    "Alternative Implementations"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "Docs",
+                    "Audio/Visual Talks",
+                    "Beginner's Guide",
+                    "FAQ",
+                    "Non-English Docs",
+                    "PEP Index",
+                    "Python Books",
+                    "Python Essays"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "Diversity",
+                    "Mailing Lists",
+                    "IRC",
+                    "Forums",
+                    "PSF Annual Impact Report",
+                    "Python Conferences",
+                    "Special Interest Groups",
+                    "Python Logo",
+                    "Python Wiki",
+                    "Code of Conduct",
+                    "Community Awards",
+                    "Get Involved",
+                    "Shared Stories"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "Arts",
+                    "Business",
+                    "Education",
+                    "Engineering",
+                    "Government",
+                    "Scientific",
+                    "Software Development"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "Python News",
+                    "PSF Newsletter",
+                    "PSF News",
+                    "PyCon US News",
+                    "Python Insider",
+                    "News from the Community"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "Python Events",
+                    "User Group Events",
+                    "Python Events Archive",
+                    "User Group Events Archive",
+                    "Submit an Event"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "Developer's Guide",
+                    "Issue Tracker",
+                    "python-dev list",
+                    "Core Mentorship",
+                    "Report a Security Issue"
+                ]
+            },
+            {
+                "type": "ul",
+                "items": [
+                    "Help &GeneralContact",
+                    "DiversityInitiatives",
+                    "Submit Website Bug",
+                    "Status"
+                ]
+            }
+        ],
+        "metadata": {
+            "title": "Welcome to Python.org",
+            "description": "The official home of the Python Programming Language",
+            "keywords": "Python programming language object oriented web free open source software license documentation download community"
         }
     }
 }
