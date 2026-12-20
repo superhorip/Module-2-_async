@@ -9,6 +9,8 @@ import json
 import time
 import Day_4_Rate_Limiter
 import Day_5_retry
+import Day_6_DataStorage
+
 
 
 
@@ -19,7 +21,7 @@ class AsyncCrawler():
     def __init__(self, max_concurrent: int = 20, max_depth: int =3,  exclude_patterns: list = [], include_patterns: list =[], user_agent: str = '*', 
                  requests_per_second=5.0, per_domain=True, respect_robots: bool = True, min_delay: float = 1.0, jitter_max: float = 3.0,
                  backoff_factor: float = 3.0, max_retries: int = 3, retry_on=[Day_5_retry.TransientError, Day_5_retry.NetworkError],
-                 connect: int = 5, sock_read: int = 2, total: int = 5
+                 connect: int = 5, sock_read: int = 2, total: int = 5, storage: Day_6_DataStorage = Day_6_DataStorage.JSONStorage
                  ):
         if not isinstance(max_concurrent, int):
             raise TypeError('Wrong type')
@@ -41,6 +43,7 @@ class AsyncCrawler():
             raise TypeError('Wrong type')        
         if not isinstance(jitter_max, float):
             raise TypeError('Wrong type') 
+        
         if min_delay <= 0:
             raise ValueError('Zero or below zero values are not allowed')         
         if jitter_max <= 0:
@@ -106,6 +109,7 @@ class AsyncCrawler():
         self._session = aiohttp.ClientSession(timeout = aiohttp.ClientTimeout(total=self._total, connect=self._connect, sock_read=self._sock_read), headers={"User-Agent": self._user_agent} )
         self._rate_limiter = Day_4_Rate_Limiter.RateLimiter(requests_per_second=requests_per_second, per_domain=per_domain, respect_robots=self._respect_robots, min_delay = min_delay, jitter_max = jitter_max)
         self._robot_parser = Day_4_Rate_Limiter.RobotsParser(session=self._session)
+        self._storage = storage
 
 
 
@@ -174,7 +178,8 @@ class AsyncCrawler():
                 if result is None:
                     self._queue.mark_failed(url=url, error='Fetch failed')
                     continue
-                self._logger.info('Got html from  %s', url )                
+                await self._storage.save(result)
+                self._logger.info('Got parsed html from  %s', url )                
                 #self._queue._processed_urls[url] = result return here if mark_processed_url() signature will be banned
                 fetched_urls = result['links']
                 self._queue.mark_processed(url=url, result=result)
@@ -293,20 +298,6 @@ class AsyncCrawler():
 
         return parsed_results
 
-    # async def fetch_and_parse(self, url: str) -> dict | None:
-    #     if not isinstance(url, str):
-    #         raise TypeError('Wrong type')
-        
-    #     html = await self.fetch_url(url=url)
-    #     if html is None:
-    #         return None
-    #     try:
-    #         parser_obj = parser.HTMLParser(logger=self._logger)
-    #         parsed_results = await parser_obj.parse_html(html=html, url=url)
-    #     except Exception as e:
-    #         raise Day_5_retry.ParseError() from e            
-
-    #     return parsed_results
 
     def get_domain(self, url: str) -> str:
         if not isinstance(url, str):
