@@ -10,6 +10,7 @@ import time
 import Day_4_Rate_Limiter
 import Day_5_retry
 import Day_6_DataStorage
+from datetime import datetime
 
 
 
@@ -110,11 +111,13 @@ class AsyncCrawler():
         self._rate_limiter = Day_4_Rate_Limiter.RateLimiter(requests_per_second=requests_per_second, per_domain=per_domain, respect_robots=self._respect_robots, min_delay = min_delay, jitter_max = jitter_max)
         self._robot_parser = Day_4_Rate_Limiter.RobotsParser(session=self._session)
         self._storage = storage
+        self._max_save_retries = 3
 
 
 
 
-    async def crawl(self, start_urls: list[str], max_pages: int = 100, same_domain_only: bool = False) -> dict:
+
+    async def crawl(self, start_urls: list[str], max_pages: int = 300, same_domain_only: bool = False) -> dict:
         '''— основной метод краулинга
         - 📋 Использование очереди для управления URL
         - ➕ Автоматическое добавление найденных ссылок в очередь
@@ -174,11 +177,15 @@ class AsyncCrawler():
 
 
                 result = await self.fetch_and_parse(url=url)
+                self._logger.info("Fetch and parse result for %s: %s", url, type(result).__name__)
                 
                 if result is None:
                     self._queue.mark_failed(url=url, error='Fetch failed')
                     continue
-                await self._storage.save(result)
+
+
+              
+                await self.save_with_retry(result=result)
                 self._logger.info('Got parsed html from  %s', url )                
                 #self._queue._processed_urls[url] = result return here if mark_processed_url() signature will be banned
                 fetched_urls = result['links']
@@ -195,7 +202,7 @@ class AsyncCrawler():
                         self._queue.add_url(url=found_url, priority=1)
                 self._pages_conuter += 1
             except Exception as e:
-                self._logger.error("Exeption %s", e)
+                self._logger.exception("Worker failed for URL %s", url)
                 error_text= 'Fetch failed' + str(e)
                 self._queue.mark_failed(url=url, error=error_text)
                 # пометить как неудачный
@@ -204,7 +211,7 @@ class AsyncCrawler():
 
 
 
-    async def fetch_url(self, url: str, timeout: aiohttp.ClientTimeout | None = None) -> str | None:
+    async def fetch_url(self, url: str, timeout: aiohttp.ClientTimeout | None = None) -> dict | None:
         if not isinstance(url, str):
             raise TypeError('Wrong type')
         domain = self._robot_parser.get_domain(url=url)
@@ -234,7 +241,12 @@ class AsyncCrawler():
                             response.raise_for_status()
                             html = await response.text()
                             self._logger.info('Response recieved from %s', url)
-                            return html
+                            return_dict = dict()
+                            return_dict['html'] = html
+                            return_dict['status_code'] = response.status
+                            return_dict['content_type'] = response.content_type
+                            return_dict['crawled_at'] = datetime.now().isoformat()
+                            return return_dict
                     finally:
                             self._number_of_https_requests = self._number_of_https_requests - 1
                             self._logger.info('Number of active requests are: %s', self._number_of_https_requests)
@@ -284,19 +296,20 @@ class AsyncCrawler():
             raise TypeError('Wrong type')
         try:
 
-            html = await self._retry_strategy.execute_with_retry(self.fetch_url, url)
+            data_dict = await self._retry_strategy.execute_with_retry(self.fetch_url, url)
         except (Day_5_retry.TransientError, Day_5_retry.NetworkError, Day_5_retry.PermanentError) as e:
             raise
 
-        if html is None:
+        if data_dict is None:
             return None
         try:
             parser_obj = parser.HTMLParser(logger=self._logger)
-            parsed_results = await parser_obj.parse_html(html=html, url=url)
+            parsed_results = await parser_obj.parse_html(html=data_dict['html'], url=url)
         except Exception as e:
             raise Day_5_retry.ParseError() from e            
 
-        return parsed_results
+        data_dict.pop("html", None)
+        return parsed_results | data_dict
 
 
     def get_domain(self, url: str) -> str:
@@ -390,6 +403,16 @@ class AsyncCrawler():
         self._last_request_times[domain] = time.perf_counter()
 
         
+    async def save_with_retry(self, result) -> None:
+        for i in range(self._max_save_retries):
+            try:
+                await self._storage.save(result)
+                break
+            except (PermissionError, FileNotFoundError, OSError) as e:
+                self._logger.info('Data saving error %s, trying more', e)
+        
+
+            
 
     
 

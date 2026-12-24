@@ -36,7 +36,7 @@ class JSONStorage(DataStorage):
     async def save(self, data):
         async with self._lock:
             json_string = json.dumps(data, ensure_ascii=False)
-            self._logger.info('Writing to json')
+            self._logger.info('Writing to jsonl')
             async with file.open(self._filename, mode="a", encoding="utf-8") as f:
                 await f.write(json_string + '\n')
                 

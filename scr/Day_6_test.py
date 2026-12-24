@@ -22,14 +22,22 @@ import Day_6_DataStorage
 
 
 urls = [
-    "https://www.python.org/",
-    "https://example.com/",
-    "https://httpbin.org/html",
-    "https://httpbin.org/status/404",
-    "https://httpbin.org/status/503",
-    "https://httpbin.org/status/429",
-    "https://httpbin.org/delay/10",
-    "https://nonexistent-crawler-test.invalid/",
+    "https://www.google.com",
+    "https://www.python.org",
+    "https://www.wikipedia.org",
+    "https://www.github.com",
+    "https://www.stackoverflow.com",
+    "https://www.microsoft.com",
+    "https://www.example.com",
+    "https://this-site-does-not-exist-928374.com",  # Нерабочий URL
+    "https://www.apple.com",
+    "https://www.mozilla.org",
+    "https://www.reddit.com",
+    "https://invalid-domain-739281.com",  # Нерабочий URL
+    "https://www.cloudflare.com",
+    "https://www.bbc.com",
+    "https://www.nasa.gov",
+    "https://httpbin.org/delay/9"
 ]
 
 
@@ -50,7 +58,8 @@ async def main():
         connect=2,
         sock_read=2,
         total=3,
-        storage=storage
+        storage=storage,
+        
     )
     await crawler.crawl(urls)
     await crawler.close()
