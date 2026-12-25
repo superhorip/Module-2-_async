@@ -3,6 +3,9 @@ import aiofiles as file
 import json
 import asyncio
 import logging
+import io
+import csv
+from pathlib import Path
 
 
 class DataStorage(ABC):
@@ -51,7 +54,71 @@ class JSONStorage(DataStorage):
  
     pass
 
+class CSVStorage(DataStorage):
+    '''
+    - Автоматическое определение заголовков
+    - Асинхронная запись строк
+    - Поддержка различных кодировок
+    - Обработка специальных символов
+'''
+    def __init__(self, file_name: str = "csv_parse_result.csv", encoding: str = "utf-8"):
+        if not isinstance(file_name, str):
+            raise ValueError('Wrong format')
+        if not isinstance(encoding, str):
+            raise ValueError('Wrong format')        
+        self._filename = file_name
+        self._lock = asyncio.Lock()
+        self._csv_headers = list()
+        csv_dir = 'csv parsed files'
+        csv_path = Path(csv_dir)
+        csv_path.mkdir(parents=True, exist_ok=True)
 
+        self._csv_file_path = Path(csv_path, file_name)
+        self._encoding = encoding
+
+
+
+        super().__init__()
+
+
+    async def save(self, data):
+        if not isinstance(data, dict):
+            raise TypeError('Wrong type')
+        async with self._lock:
+            if not self._csv_file_path.is_file():
+                self._csv_headers = data.keys()
+                buffer = io.StringIO(newline="")
+                writer = csv.DictWriter(buffer, fieldnames=self._csv_headers)
+                writer.writeheader()
+                writer.writerow(data)
+                csv_text = buffer.getvalue()
+                async with file.open(self._csv_file_path, mode="a", encoding=self._encoding, newline="") as f:
+                    await f.write(csv_text)
+            else:
+                buffer = io.StringIO(newline="")
+                writer = csv.DictWriter(buffer, fieldnames=self._csv_headers)
+                writer.writerow(data)
+                csv_text = buffer.getvalue()
+                async with file.open(self._csv_file_path, mode="a", encoding=self._encoding, newline="") as f:
+                    await f.write(csv_text)
+
+
+
+        
+            
+
+
+                
+
+        
+    async def close(self) -> None:
+        ''' close connection'''
+        pass    
+
+
+        
+ 
+    pass
     
 
 
